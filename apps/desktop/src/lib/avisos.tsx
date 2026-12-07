@@ -90,7 +90,11 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
       {children}
 
       {/* Pilha de avisos — canto inferior direito, acima de tudo. */}
-      <div className="nao-imprimir fixed bottom-5 right-5 z-[80] flex flex-col gap-2.5 w-[min(24rem,calc(100vw-2.5rem))]" aria-live="polite">
+      {/* No celular, em cima: embaixo ficam a barra de atalhos e os botões das janelas. */}
+      <div
+        className="nao-imprimir fixed bottom-5 right-5 max-lg:right-3 max-lg:bottom-auto max-lg:top-[calc(0.75rem+env(safe-area-inset-top))] z-[80] flex flex-col gap-2.5 w-[min(24rem,calc(100vw-1.5rem))]"
+        aria-live="polite"
+      >
         {toasts.map((t) => {
           const { cor, barra, Icone } = ESTILO[t.tipo];
           return (
@@ -125,7 +129,7 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
               <div className="text-sm text-grafite/70 mt-1.5 leading-snug">{pergunta.mensagem}</div>
             </div>
           </div>
-          <div className="flex justify-end gap-2.5 px-6 py-4 border-t border-linha">
+          <div className="flex justify-end gap-2.5 px-6 py-4 max-sm:px-4 border-t border-linha max-sm:[&>button]:flex-1 max-sm:[&>button]:min-h-[48px]">
             <button
               onClick={() => responder(false)}
               className="px-4 py-2.5 rounded-xl border-[1.6px] border-linha font-bold text-petroleo hover:bg-fundo transition"
@@ -166,7 +170,7 @@ function Janela({ children, onFechar, rotulo }: { children: ReactNode; onFechar:
     return () => window.removeEventListener('keydown', esc);
   }, [onFechar]);
   return (
-    <div className="nao-imprimir fixed inset-0 bg-petroleo/50 grid place-items-center p-5 z-[70]" onClick={onFechar}>
+    <div className="nao-imprimir fixed inset-0 bg-petroleo/50 grid place-items-center p-5 max-sm:p-3 z-[70]" onClick={onFechar}>
       <div role="alertdialog" aria-modal="true" aria-label={rotulo} className="bg-white rounded-2xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
@@ -207,7 +211,7 @@ function PedirSenha({ pedido, onResposta }: { pedido: PedidoSenha; onResposta: (
             {pedido.erro && <span className="block text-vermelho text-xs mt-1 font-semibold">{pedido.erro}</span>}
           </label>
         </div>
-        <div className="flex justify-end gap-2.5 px-6 py-4 border-t border-linha">
+        <div className="flex justify-end gap-2.5 px-6 py-4 max-sm:px-4 border-t border-linha max-sm:[&>button]:flex-1 max-sm:[&>button]:min-h-[48px]">
           <button type="button" onClick={() => onResposta(null)} className="px-4 py-2.5 rounded-xl border-[1.6px] border-linha font-bold text-petroleo hover:bg-fundo">
             Cancelar
           </button>

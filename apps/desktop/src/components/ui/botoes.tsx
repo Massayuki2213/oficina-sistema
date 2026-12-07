@@ -15,7 +15,9 @@ interface PropsBotao {
   className?: string;
 }
 
-const base = 'inline-flex items-center justify-center gap-1.5 font-bold px-4 py-2.5 rounded-xl transition whitespace-nowrap disabled:opacity-55 disabled:cursor-not-allowed';
+// No celular nenhum botão fica com menos de 44px de altura (o tamanho do dedo).
+const base =
+  'inline-flex items-center justify-center gap-1.5 font-bold px-4 py-2.5 max-md:min-h-[44px] rounded-xl transition whitespace-nowrap disabled:opacity-55 disabled:cursor-not-allowed';
 
 export function BtnPrimary({ children, onClick, disabled, type = 'button', icone: Icone, titulo, className = '' }: PropsBotao) {
   return (
@@ -86,7 +88,7 @@ export function BtnIcone({
       disabled={disabled}
       title={titulo}
       aria-label={titulo}
-      className={`p-1.5 rounded-lg hover:bg-fundo disabled:opacity-40 transition ${
+      className={`p-1.5 max-md:p-2.5 rounded-lg hover:bg-fundo disabled:opacity-40 transition ${
         perigo ? 'text-grafite/40 hover:text-vermelho' : 'text-grafite/50 hover:text-petroleo'
       }`}
     >

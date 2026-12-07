@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Search, X, Loader2 } from 'lucide-react';
 import { inputCls } from './formulario';
+import { ehToque } from '../../lib/tela';
 
 // ============================================================
 // Escolher um item digitando (cliente, veículo, serviço, peça).
@@ -90,7 +91,10 @@ export function BuscaSelect<T>({
     onChange(item);
     setAberto(false);
     setTexto('');
-    if (limparAoEscolher) setTimeout(() => campo.current?.focus(), 0);
+    // No computador o cursor volta para o campo (lançar o próximo item); no
+    // celular não — o teclado fecha e a pessoa vê o item que entrou.
+    if (limparAoEscolher && !ehToque()) setTimeout(() => campo.current?.focus(), 0);
+    if (ehToque()) campo.current?.blur();
   }
 
   const fechar = () => setAberto(false);
@@ -120,7 +124,7 @@ export function BuscaSelect<T>({
               setTimeout(() => campo.current?.focus(), 0);
             }}
             aria-label="Trocar"
-            className="text-grafite/40 hover:text-grafite shrink-0"
+            className="text-grafite/40 hover:text-grafite shrink-0 max-md:w-10 max-md:h-10 max-md:-my-2 max-md:-mr-2 grid place-items-center"
           >
             <X size={16} />
           </button>
@@ -202,14 +206,14 @@ export function BuscaSelect<T>({
                   e.preventDefault();
                   escolher(item);
                 }}
-                className={`px-3 py-2 cursor-pointer ${i === ativo ? 'bg-laranja/10' : ''}`}
+                className={`px-3 py-2 max-md:py-3 cursor-pointer ${i === ativo ? 'bg-laranja/10' : ''}`}
               >
-                <div className="text-sm font-semibold truncate">{rotulo(item)}</div>
-                {detalhe && <div className="text-xs text-grafite/50 truncate">{detalhe(item)}</div>}
+                <div className="text-sm max-md:text-base font-semibold truncate">{rotulo(item)}</div>
+                {detalhe && <div className="text-xs max-md:text-sm text-grafite/50 truncate">{detalhe(item)}</div>}
               </li>
             ))}
           </ul>
-          {rodape && <div className="border-t border-linha bg-fundo/60">{rodape(texto, fechar)}</div>}
+          {rodape && <div className="border-t border-linha bg-fundo/60 max-md:[&_button]:py-3 max-md:[&_button]:text-base">{rodape(texto, fechar)}</div>}
         </div>
       )}
     </div>

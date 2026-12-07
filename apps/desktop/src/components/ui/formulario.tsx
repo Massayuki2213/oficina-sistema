@@ -26,10 +26,10 @@ export function Campo({
 }) {
   return (
     <label className={`block ${className}`}>
-      <span className="block text-xs font-bold text-grafite/55 mb-1.5">{label}</span>
+      <span className="block text-xs max-md:text-sm font-bold text-grafite/60 mb-1.5">{label}</span>
       {children}
-      {ajuda && !erro && <span className="block text-[11px] text-grafite/45 mt-1 leading-snug">{ajuda}</span>}
-      {erro && <span className="block text-vermelho text-xs mt-1 font-semibold">{erro}</span>}
+      {ajuda && !erro && <span className="block text-[11px] max-md:text-[13px] text-grafite/50 mt-1 leading-snug">{ajuda}</span>}
+      {erro && <span className="block text-vermelho text-xs max-md:text-sm mt-1 font-semibold">{erro}</span>}
     </label>
   );
 }
@@ -127,11 +127,11 @@ export function Marcador({
   ajuda?: ReactNode;
 }) {
   return (
-    <label className="flex items-start gap-2.5 bg-fundo rounded-xl px-3.5 py-2.5 cursor-pointer">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="w-4 h-4 mt-0.5 accent-laranja" />
-      <span className="text-sm font-semibold text-grafite">
+    <label className="flex items-start gap-2.5 bg-fundo rounded-xl px-3.5 py-2.5 max-md:py-3 cursor-pointer">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="w-4 h-4 max-md:w-5 max-md:h-5 mt-0.5 accent-laranja shrink-0" />
+      <span className="text-sm max-md:text-base font-semibold text-grafite">
         {children}
-        {ajuda && <span className="block text-xs text-grafite/50 font-normal">{ajuda}</span>}
+        {ajuda && <span className="block text-xs max-md:text-sm text-grafite/50 font-normal">{ajuda}</span>}
       </span>
     </label>
   );

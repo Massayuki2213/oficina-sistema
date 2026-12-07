@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useAvisos } from '../../lib/avisos';
+import { ehToque } from '../../lib/tela';
 
 /**
  * Janela de formulário do sistema.
@@ -9,7 +10,8 @@ import { useAvisos } from '../../lib/avisos';
  * Além de aparecer, ela cuida do atrito de quem usa o dia inteiro:
  *  - **Enter envia** (passe `onEnviar`) — no balcão a mão não larga o teclado;
  *  - **ESC fecha**; o **Tab não escapa** da janela;
- *  - **o primeiro campo já vem focado**, então dá para sair digitando;
+ *  - **o primeiro campo já vem focado**, então dá para sair digitando
+ *    (no computador; no celular isso abriria o teclado cobrindo a janela);
  *  - **a página de trás não rola** junto;
  *  - **clicar fora não joga trabalho fora**: se já houve digitação, pergunta
  *    antes de descartar. Perder um orçamento montado pela metade por um clique
@@ -52,7 +54,7 @@ export function Modal({
     document.body.style.overflow = 'hidden';
     const focoAntes = document.activeElement as HTMLElement | null;
 
-    if (semFocoInicial) {
+    if (semFocoInicial || ehToque()) {
       caixa.current?.focus();
     } else {
       const primeiro = caixa.current?.querySelector<HTMLElement>(
@@ -110,11 +112,15 @@ export function Modal({
 
   const corpo = (
     <>
-      <div className="p-5 sm:p-6 space-y-3.5">{children}</div>
+      <div className="p-5 sm:p-6 max-sm:px-4 space-y-3.5">{children}</div>
       {/* Rodapé grudado embaixo: o botão de salvar (ou "Concluir serviço") fica
           à vista mesmo com o conteúdo rolando, no celular principalmente. */}
+      {/* No celular os botões soltos do rodapé (Cancelar | Salvar) dividem a
+          largura, e o rodapé respeita a barra de gestos do iPhone. */}
       {footer && (
-        <div className="sticky bottom-0 bg-white flex flex-wrap justify-end gap-2.5 px-5 sm:px-6 py-4 border-t border-linha">{footer}</div>
+        <div className="sticky bottom-0 bg-white flex flex-wrap justify-end gap-2.5 px-5 sm:px-6 py-4 max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:[&>button]:flex-1 max-sm:[&>a]:flex-1 border-t border-linha">
+          {footer}
+        </div>
       )}
     </>
   );
@@ -133,7 +139,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={tituloId}
         className={`bg-white w-full ${largura} overflow-y-auto shadow-2xl outline-none ${
-          telaCheiaNoCelular ? 'h-[100dvh] rounded-none sm:h-auto sm:max-h-[92vh] sm:rounded-2xl' : 'max-h-[92vh] rounded-2xl'
+          telaCheiaNoCelular ? 'h-[100dvh] rounded-none sm:h-auto sm:max-h-[92vh] sm:rounded-2xl' : 'max-h-[92dvh] rounded-2xl'
         }`}
         onMouseDown={(e) => e.stopPropagation()}
         // Qualquer digitação marca a janela como suja, sem cada formulário
@@ -142,7 +148,11 @@ export function Modal({
           alterado.current = true;
         }}
       >
-        <div className="sticky top-0 z-10 bg-white flex items-center gap-3 px-5 sm:px-6 py-4 border-b border-linha">
+        <div
+          className={`sticky top-0 z-10 bg-white flex items-center gap-3 px-5 sm:px-6 max-sm:pl-4 max-sm:pr-2 py-4 max-sm:py-2.5 border-b border-linha ${
+            telaCheiaNoCelular ? 'max-sm:pt-[max(0.625rem,env(safe-area-inset-top))]' : ''
+          }`}
+        >
           <h3 id={tituloId} className="text-lg font-extrabold text-petroleo min-w-0 flex-1">
             {title}
           </h3>
@@ -150,9 +160,9 @@ export function Modal({
             type="button"
             onClick={() => void fecharComCuidado()}
             aria-label="Fechar"
-            className="text-grafite/40 hover:text-grafite w-8 h-8 grid place-items-center rounded-lg hover:bg-fundo shrink-0"
+            className="text-grafite/40 hover:text-grafite w-8 h-8 max-sm:w-11 max-sm:h-11 grid place-items-center rounded-lg hover:bg-fundo shrink-0"
           >
-            <X size={20} />
+            <X size={22} />
           </button>
         </div>
 

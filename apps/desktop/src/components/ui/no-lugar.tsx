@@ -51,7 +51,7 @@ function Moldura({ className, ed, children }: { className: string; ed: ReturnTyp
   );
 }
 
-const botaoEditavel = 'rounded-lg py-1.5 tabular-nums text-sm border border-dashed border-linha hover:border-laranja';
+const botaoEditavel = 'rounded-lg py-1.5 max-md:py-2 max-md:min-h-[40px] tabular-nums text-sm max-md:text-[15px] border border-dashed border-linha hover:border-laranja';
 
 export function QuantidadeNoLugar({
   valor,
@@ -80,7 +80,7 @@ export function QuantidadeNoLugar({
         disabled={!editavel}
         onClick={() => ed.abrir(numeroParaTexto(valor))}
         title={editavel ? 'Alterar a quantidade' : undefined}
-        className={`${className} shrink-0 text-center ${editavel ? botaoEditavel : 'text-sm tabular-nums py-1.5'}`}
+        className={`${className} shrink-0 text-center ${editavel ? botaoEditavel : 'text-sm max-md:text-[15px] tabular-nums py-1.5'}`}
       >
         {formatarQtd(valor, unidade)}
       </button>
@@ -121,7 +121,7 @@ export function DinheiroNoLugar({
         disabled={!editavel}
         onClick={() => ed.abrir(valor ? valor.toFixed(2) : '')}
         title={editavel ? titulo : undefined}
-        className={`${className} shrink-0 text-right px-2 ${editavel ? botaoEditavel : 'text-sm tabular-nums py-1.5'}`}
+        className={`${className} shrink-0 text-right px-2 ${editavel ? botaoEditavel : 'text-sm max-md:text-[15px] tabular-nums py-1.5'}`}
       >
         {prefixo}
         {brl(valor)}

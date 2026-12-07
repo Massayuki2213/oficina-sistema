@@ -14,6 +14,59 @@ body,
 
 body {
   @apply bg-fundo text-grafite font-sans antialiased;
+  /* Toque no celular: sem o "flash" cinza e sem esperar o duplo toque. */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  /* O iPhone não aumenta a letra sozinho ao girar a tela. */
+  -webkit-text-size-adjust: 100%;
+}
+
+/*
+ * Dia e hora no iPhone: o Safari dá ao campo uma largura própria, maior que
+ * a tela, e ele passava da borda da janela. Aqui ele obedece a largura do
+ * formulário, com a mesma altura dos outros campos mesmo vazio.
+ */
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'],
+input[type='month'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  min-height: 2.9rem;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+@media (max-width: 767px) {
+  /*
+   * Celular: letra de campo com menos de 16px faz o iPhone dar zoom na
+   * tela ao tocar no campo (e não voltar). 16px em todos.
+   */
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Folha que sobe de baixo (celular). */
+@keyframes subir {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes esmaecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* Entrada dos avisos (toasts). */

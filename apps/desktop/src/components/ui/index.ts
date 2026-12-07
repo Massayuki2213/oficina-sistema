@@ -6,3 +6,4 @@ export * from './lista';
 export * from './busca-select';
 export * from './no-lugar';
 export * from './menu';
+export * from './folha';

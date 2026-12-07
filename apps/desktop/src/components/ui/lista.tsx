@@ -1,22 +1,43 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Search, Lock, AlertTriangle, RefreshCw, ChevronLeft, ChevronRight, X, type LucideIcon } from 'lucide-react';
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Search, Lock, AlertTriangle, RefreshCw, ChevronLeft, ChevronRight, X, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 import { PERIODOS, type PeriodoKey } from '../../lib/periodo';
 import { mascaraPlaca } from '../../lib/mascaras';
+import { ehToque } from '../../lib/tela';
 import { mensagemDeErro } from '../../api/http';
+import { Folha } from './folha';
+import { BtnPrimary } from './botoes';
 
 export const thCls = 'px-4 py-3 font-bold text-left text-[11px] uppercase tracking-wide text-grafite/50 whitespace-nowrap';
 export const tdCls = 'px-4 py-3 text-sm';
 export const linhaCls = 'border-b border-fundo last:border-0 hover:bg-fundo/40 transition';
 
-export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children?: ReactNode }) {
+/**
+ * Título da tela + busca e botões.
+ *
+ * `acao` é o botão principal ("Novo cliente"). No computador fica tudo numa
+ * linha, como sempre foi; no celular o botão sobe para o lado do título e a
+ * busca desce para a linha de baixo, na largura toda.
+ */
+export function PageHeader({
+  title,
+  subtitle,
+  acao,
+  children,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  acao?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
-    <div className="flex items-center gap-3 mb-5 flex-wrap">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-extrabold text-petroleo">{title}</h1>
-        {subtitle && <p className="text-grafite/50 text-sm mt-0.5">{subtitle}</p>}
+    <div className="flex items-center gap-3 mb-4 md:mb-5 flex-wrap">
+      <div className="min-w-0 flex-1 md:flex-none">
+        <h1 className="text-[1.4rem] leading-tight md:text-2xl font-extrabold text-petroleo">{title}</h1>
+        {subtitle && <p className="text-grafite/55 text-sm mt-0.5">{subtitle}</p>}
       </div>
-      <div className="flex-1" />
-      <div className="flex items-center gap-2.5 flex-wrap">{children}</div>
+      <div className="hidden md:block md:flex-1" />
+      {children && <div className="flex items-center gap-2.5 flex-wrap max-md:order-last max-md:w-full">{children}</div>}
+      {acao && <div className="flex items-center gap-2.5 shrink-0">{acao}</div>}
     </div>
   );
 }
@@ -37,6 +58,8 @@ export function CampoBusca({
   autoFocus?: boolean;
 }) {
   const [texto, setTexto] = useState(valor);
+  // No celular o cursor não entra sozinho: abriria o teclado cobrindo a lista.
+  const [focar] = useState(() => !!autoFocus && !ehToque());
   useEffect(() => setTexto(valor), [valor]);
   useEffect(() => {
     if (texto === valor) return;
@@ -45,20 +68,35 @@ export function CampoBusca({
   }, [texto, valor, onBuscar]);
 
   return (
-    <div className="flex items-center gap-2 bg-white border border-linha rounded-xl px-3.5 py-2.5 w-full sm:w-72 focus-within:border-laranja">
-      <Search size={16} className="text-grafite/40 shrink-0" />
+    <div className="flex items-center gap-2 bg-white border border-linha rounded-xl px-3.5 py-2.5 max-md:py-2 max-md:min-h-[48px] w-full sm:w-72 focus-within:border-laranja">
+      <Search size={17} className="text-grafite/40 shrink-0" />
       <input
+        type="search"
+        enterKeyHint="search"
         value={texto}
-        autoFocus={autoFocus}
+        autoFocus={focar}
         onChange={(e) => setTexto(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && onBuscar(texto.trim())}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          onBuscar(texto.trim());
+          // No celular, buscar fecha o teclado para mostrar o resultado.
+          if (ehToque()) e.currentTarget.blur();
+        }}
         placeholder={placeholder}
         aria-label={placeholder ?? 'Buscar'}
-        className="flex-1 min-w-0 outline-none text-sm bg-transparent"
+        className="flex-1 min-w-0 outline-none text-sm bg-transparent [&::-webkit-search-cancel-button]:hidden"
       />
       {texto && (
-        <button type="button" onClick={() => { setTexto(''); onBuscar(''); }} aria-label="Limpar busca" className="text-grafite/40 hover:text-grafite">
-          <X size={15} />
+        <button
+          type="button"
+          onClick={() => {
+            setTexto('');
+            onBuscar('');
+          }}
+          aria-label="Limpar busca"
+          className="text-grafite/40 hover:text-grafite max-md:w-9 max-md:h-9 max-md:-mr-2 grid place-items-center shrink-0"
+        >
+          <X size={17} />
         </button>
       )}
     </div>
@@ -125,6 +163,165 @@ export function EstadoTabela({
   );
 }
 
+// ---- Lista no celular -----------------------------------------------------------
+// No computador a lista é uma tabela; no celular cada linha vira um cartão:
+// o nome em cima, o detalhe embaixo, o valor (ou a situação) à direita.
+// Nada de arrastar a tela para o lado. Tocar no cartão abre o item — as ações
+// (editar, excluir...) moram lá dentro, não em ícones pequenos na linha.
+
+/** Os cartões da lista no celular (somem do computador, onde fica a tabela). */
+export function ListaCelular({
+  carregando,
+  erro,
+  vazio,
+  textoVazio = 'Nada encontrado.',
+  onTentar,
+  children,
+}: {
+  carregando: boolean;
+  erro?: unknown;
+  vazio: boolean;
+  textoVazio?: ReactNode;
+  onTentar?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="md:hidden">
+      {carregando ? (
+        <div className="text-center py-10 text-base text-grafite/40">Carregando...</div>
+      ) : erro ? (
+        <div className="text-center py-8 px-4 text-base text-vermelho font-semibold">
+          {mensagemDeErro(erro)}
+          {onTentar && (
+            <button type="button" onClick={onTentar} className="block mx-auto mt-2 underline font-bold min-h-[44px]">
+              Tentar de novo
+            </button>
+          )}
+        </div>
+      ) : vazio ? (
+        <div className="text-center py-10 px-4 text-base text-grafite/45">{textoVazio}</div>
+      ) : (
+        <div className="divide-y divide-linha">{children}</div>
+      )}
+    </div>
+  );
+}
+
+/** Um cartão da lista no celular. */
+export function CartaoItem({
+  onClick,
+  inicio,
+  titulo,
+  sub,
+  extra,
+  direita,
+  destaque,
+}: {
+  onClick?: () => void;
+  /** À esquerda: placa, avatar, número. */
+  inicio?: ReactNode;
+  titulo: ReactNode;
+  sub?: ReactNode;
+  /** Etiquetas embaixo (situação, avisos). */
+  extra?: ReactNode;
+  /** À direita: valor, quantidade, situação. */
+  direita?: ReactNode;
+  /** Fundo levemente marcado (ex.: estoque zerado). */
+  destaque?: boolean;
+}) {
+  const abrir = onClick
+    ? {
+        role: 'button' as const,
+        tabIndex: 0,
+        onClick,
+        onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            onClick();
+          }
+        },
+      }
+    : {};
+  return (
+    <div
+      {...abrir}
+      className={`flex items-start gap-3 px-4 py-3.5 ${onClick ? 'cursor-pointer active:bg-fundo transition' : ''} ${destaque ? 'bg-vermelho-bg/30' : ''}`}
+    >
+      {inicio && <div className="shrink-0 pt-0.5">{inicio}</div>}
+      <div className="flex-1 min-w-0">
+        <div className="text-base font-bold leading-snug break-words">{titulo}</div>
+        {sub && <div className="text-sm text-grafite/60 mt-0.5 leading-snug break-words">{sub}</div>}
+        {extra && <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{extra}</div>}
+      </div>
+      {direita && <div className="shrink-0 text-right max-w-[45%]">{direita}</div>}
+      {onClick && <ChevronRight size={18} className="self-center text-grafite/25 shrink-0 -mr-1" />}
+    </div>
+  );
+}
+
+/**
+ * Filtros da lista. No computador ficam à vista, numa linha (como sempre);
+ * no celular viram um botão "Filtros" que abre uma folha — a lista aparece
+ * logo abaixo da busca, sem meia tela de filtros na frente.
+ */
+export function BarraFiltros({
+  ativos,
+  children,
+  extra,
+  noCelular,
+  semMargem,
+}: {
+  /** Quantos filtros estão ligados (mostra no botão do celular). */
+  ativos: number;
+  /** Os controles de filtro. */
+  children: ReactNode;
+  /** Só no computador (ex.: "Exportar planilha"). */
+  extra?: ReactNode;
+  /** Sempre à vista no celular, ao lado do botão (ex.: as abas de situação). */
+  noCelular?: ReactNode;
+  /** Dentro de um `space-y-*` a margem de baixo sobra. */
+  semMargem?: boolean;
+}) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <>
+      <div className={`hidden md:flex items-center gap-3 flex-wrap ${semMargem ? '' : 'mb-4'}`}>
+        {children}
+        <div className="flex-1" />
+        {extra}
+      </div>
+      <div className={`md:hidden flex items-center gap-2 ${semMargem ? '' : 'mb-3'}`}>
+        <div className="flex-1 min-w-0">{noCelular}</div>
+        <button
+          type="button"
+          onClick={() => setAberto(true)}
+          className={`inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border font-bold text-[15px] shrink-0 ${
+            ativos > 0 ? 'border-laranja text-laranja bg-laranja/5' : 'border-linha text-petroleo bg-white'
+          }`}
+        >
+          <SlidersHorizontal size={17} />
+          Filtros
+          {ativos > 0 && <span className="min-w-[1.35rem] h-[1.35rem] px-1 rounded-full bg-laranja text-white text-xs grid place-items-center">{ativos}</span>}
+        </button>
+      </div>
+      {aberto && (
+        <Folha
+          titulo="Filtros"
+          onFechar={() => setAberto(false)}
+          rodape={
+            <BtnPrimary onClick={() => setAberto(false)} className="w-full min-h-[48px] text-base">
+              Ver resultados
+            </BtnPrimary>
+          }
+        >
+          {/* Cada filtro na largura toda, um embaixo do outro. */}
+          <div className="space-y-3 px-2 pt-1 pb-2 [&>*]:!w-full [&_select]:!w-full">{children}</div>
+        </Folha>
+      )}
+    </>
+  );
+}
+
 export function Paginacao({
   pagina,
   porPagina,
@@ -141,7 +338,7 @@ export function Paginacao({
   const de = (pagina - 1) * porPagina + 1;
   const ate = Math.min(total, pagina * porPagina);
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-linha text-sm">
+    <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-linha text-sm max-md:text-[15px]">
       <span className="text-grafite/50 tabular-nums">
         {de}–{ate} de {total}
       </span>
@@ -150,7 +347,7 @@ export function Paginacao({
           onClick={() => onPagina(pagina - 1)}
           disabled={pagina <= 1}
           aria-label="Página anterior"
-          className="p-1.5 rounded-lg border border-linha disabled:opacity-40 hover:bg-fundo"
+          className="p-1.5 max-md:p-2.5 rounded-lg border border-linha disabled:opacity-40 hover:bg-fundo"
         >
           <ChevronLeft size={16} />
         </button>
@@ -161,7 +358,7 @@ export function Paginacao({
           onClick={() => onPagina(pagina + 1)}
           disabled={pagina >= paginas}
           aria-label="Próxima página"
-          className="p-1.5 rounded-lg border border-linha disabled:opacity-40 hover:bg-fundo"
+          className="p-1.5 max-md:p-2.5 rounded-lg border border-linha disabled:opacity-40 hover:bg-fundo"
         >
           <ChevronRight size={16} />
         </button>
@@ -171,14 +368,18 @@ export function Paginacao({
 }
 
 export function Badge({ children, cor = 'bg-linha text-grafite/60' }: { children: ReactNode; cor?: string }) {
-  return <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${cor}`}>{children}</span>;
+  return (
+    <span className={`inline-flex items-center gap-1 text-[11px] max-md:text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${cor}`}>{children}</span>
+  );
 }
 
-/** A placa como aparece no carro: fundo escuro, letra de forma. */
+/** A placa como aparece no carro: fundo escuro, letra de forma. Nunca quebra em duas linhas. */
 export function Placa({ placa, grande }: { placa: string; grande?: boolean }) {
   return (
     <span
-      className={`font-mono font-bold tracking-wider bg-grafite text-white rounded ${grande ? 'text-lg px-2 py-0.5' : 'text-xs px-1.5 py-0.5'}`}
+      className={`inline-block font-mono font-bold tracking-wider bg-grafite text-white rounded whitespace-nowrap ${
+        grande ? 'text-lg px-2 py-0.5' : 'text-xs max-md:text-[13px] px-1.5 py-0.5'
+      }`}
     >
       {mascaraPlaca(placa)}
     </span>
@@ -199,24 +400,50 @@ export function Kpi({
   icon?: LucideIcon;
   cor?: string;
 }) {
+  // No celular o cartão é estreito (metade da tela): ícone menor e o valor numa
+  // letra que cabe — "R$ 2.000,94" encostava no ícone e passava da borda.
   return (
-    <div className="bg-white rounded-2xl p-5 border border-linha shadow-sm relative min-w-0">
+    <div className="bg-white rounded-2xl p-5 max-md:p-3.5 border border-linha shadow-sm relative min-w-0 h-full">
       {Icon && (
-        <div className={`absolute top-4 right-4 w-11 h-11 rounded-xl grid place-items-center ${cor}`}>
-          <Icon size={22} strokeWidth={2.2} />
+        <div className={`absolute top-4 right-4 w-11 h-11 max-md:top-3 max-md:right-3 max-md:w-8 max-md:h-8 max-md:rounded-lg rounded-xl grid place-items-center ${cor}`}>
+          <Icon className="w-[22px] h-[22px] max-md:w-[17px] max-md:h-[17px]" strokeWidth={2.2} />
         </div>
       )}
-      <div className="text-[13px] text-grafite/50 font-semibold pr-12">{label}</div>
-      <div className="text-2xl xl:text-3xl font-extrabold mt-2 leading-none tabular-nums">{valor}</div>
-      {sub && <div className="text-xs mt-2 font-semibold text-grafite/50">{sub}</div>}
+      <div className="text-[13px] max-md:text-sm leading-snug text-grafite/55 font-semibold pr-12 max-md:pr-9">{label}</div>
+      <div className="text-2xl xl:text-3xl max-md:text-[1.3rem] font-extrabold mt-2 leading-none tabular-nums break-words">{valor}</div>
+      {sub && <div className="text-xs max-md:text-[13px] mt-2 font-semibold text-grafite/50 leading-snug">{sub}</div>}
     </div>
   );
 }
 
 // Seletor de período (Hoje / 7 dias / Este mês / Mês passado / Tudo).
+// No celular é uma lista de escolha: os 5 botões lado a lado não cabiam e
+// era preciso arrastar para o lado para achar o último.
 export function Periodo({ value, onChange }: { value: PeriodoKey; onChange: (k: PeriodoKey) => void }) {
   return (
-    <div className="flex items-center gap-1 bg-white border border-linha rounded-xl p-1 overflow-x-auto" role="group" aria-label="Período">
+    <>
+      <label className="md:hidden flex items-center gap-2 bg-white border border-linha rounded-xl pl-3.5 pr-2 min-h-[44px] w-full">
+        <span className="text-sm font-bold text-grafite/55 shrink-0">Período</span>
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value as PeriodoKey)}
+          className="flex-1 min-w-0 bg-transparent outline-none font-bold text-petroleo py-2"
+        >
+          {PERIODOS.map((p) => (
+            <option key={p.key} value={p.key}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <PeriodoBotoes value={value} onChange={onChange} />
+    </>
+  );
+}
+
+function PeriodoBotoes({ value, onChange }: { value: PeriodoKey; onChange: (k: PeriodoKey) => void }) {
+  return (
+    <div className="max-md:hidden flex items-center gap-1 bg-white border border-linha rounded-xl p-1 overflow-x-auto" role="group" aria-label="Período">
       {PERIODOS.map((p) => (
         <button
           key={p.key}
@@ -273,7 +500,7 @@ export function Secao({ titulo, acao, children }: { titulo: ReactNode; acao?: Re
   return (
     <div>
       <div className="flex items-center gap-2 mb-1.5">
-        <div className="text-xs font-bold text-grafite/55">{titulo}</div>
+        <div className="text-xs max-md:text-sm font-bold text-grafite/55">{titulo}</div>
         <div className="flex-1" />
         {acao}
       </div>
@@ -289,7 +516,7 @@ export function Vazio({ children }: { children: ReactNode }) {
 export function InfoLinha({ rotulo, valor }: { rotulo: string; valor: ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className="text-[11px] font-bold text-grafite/40 uppercase tracking-wide">{rotulo}</div>
+      <div className="text-[11px] max-md:text-xs font-bold text-grafite/45 uppercase tracking-wide">{rotulo}</div>
       <div className="font-semibold truncate">{valor || '—'}</div>
     </div>
   );
