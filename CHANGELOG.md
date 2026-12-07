@@ -30,6 +30,12 @@ Feito para o celular: o uso principal agora é pelo telefone. No computador a te
 - Itens do orçamento, da OS e da venda em duas linhas no celular (nome em cima; quantidade, preço e
   total embaixo).
 
+### Segurança
+
+- `react-router` 6 → 7.18.7 (redirecionamento aberto e lentidão provocada no casamento de rotas;
+  sem correção na linha 6). O app já usava o comportamento da 7, então nada muda na navegação.
+- `effect` 3.21 → 3.22.6 (usado pelo Prisma ao ler a configuração), por override.
+
 ## [1.0.0-rc.5] — 2026-10-27
 
 ### Adicionado
