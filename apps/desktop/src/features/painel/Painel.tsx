@@ -81,8 +81,9 @@ export default function Painel() {
           <p className="text-grafite/50 text-sm mt-0.5">{diaLongoBR(new Date())}</p>
         </div>
         <div className="flex-1" />
+        {/* No celular e no tablet estes atalhos moram no "+ Novo" da barra de baixo. */}
         {pode('atender') && (
-          <div className="flex gap-2 flex-wrap">
+          <div className="flex gap-2 flex-wrap max-lg:hidden">
             <Atalho icone={ClipboardList} rotulo="Nova OS" para="/ordens?nova=1" destaque />
             <Atalho icone={FileText} rotulo="Orçamento" para="/orcamentos?novo=1" />
             {pode('receberPagamentos') && <Atalho icone={ShoppingBag} rotulo="Venda" para="/vendas?nova=1" />}
@@ -162,7 +163,7 @@ function Cartao({ titulo, icone: Icone, acao, children }: { titulo: string; icon
   );
 }
 
-const linha = 'flex items-center gap-3 px-4 py-2.5 border-b border-fundo last:border-0 text-sm';
+const linha = 'flex items-center gap-3 px-4 py-2.5 max-md:py-3 border-b border-fundo last:border-0 text-sm max-md:text-[15px]';
 
 function MinhasOS({ ordens, carregando, meuId }: { ordens: OSResumoDTO[]; carregando: boolean; meuId: string }) {
   const minhas = ordens.filter((o) => o.mecanico?.id === meuId);
@@ -189,10 +190,15 @@ function MinhasOS({ ordens, carregando, meuId }: { ordens: OSResumoDTO[]; carreg
 function LinhaOS({ o, extra }: { o: OSResumoDTO; extra?: ReactNode }) {
   return (
     <Link to={`/ordens?abrir=${o.id}`} className={`${linha} hover:bg-fundo/50`}>
-      <span className="font-mono font-bold text-grafite/40 text-xs w-10 shrink-0">#{o.numero}</span>
+      <span className="font-mono font-bold text-grafite/40 text-xs w-10 shrink-0 max-md:hidden">#{o.numero}</span>
       <Placa placa={o.carro.placa} />
-      <span className="flex-1 min-w-0 truncate">
-        <strong>{o.carro.modelo}</strong> <span className="text-grafite/50">· {o.cliente.nome}</span>
+      {/* Celular: modelo em cima, cliente embaixo (numa linha só não cabia). */}
+      <span className="flex-1 min-w-0 truncate max-md:whitespace-normal">
+        <strong className="max-md:block max-md:truncate">{o.carro.modelo}</strong>{' '}
+        <span className="text-grafite/50 max-md:block max-md:truncate max-md:text-sm">
+          <span className="max-md:hidden">· </span>
+          {o.cliente.nome}
+        </span>
       </span>
       {extra ?? <Badge cor={CORES_STATUS_OS[o.status]}>{LABEL_STATUS_OS[o.status]}</Badge>}
     </Link>

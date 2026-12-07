@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Pencil, AlertTriangle, Receipt, CheckCircle2, StickyNote, Car, ClipboardList, UserX } from 'lucide-react';
-import { brl, LABEL_TIPO_PESSOA, type ClienteFichaDTO } from '@hermes/shared';
+import { useState } from 'react';
+import { Pencil, AlertTriangle, Receipt, CheckCircle2, StickyNote, Car, ClipboardList, UserX, Plus, FileText, Trash2 } from 'lucide-react';
+import { brl, LABEL_TIPO_PESSOA, type ClienteFichaDTO, type ClienteResumoDTO } from '@hermes/shared';
 import { http } from '../../api/http';
 import { useAcao } from '../../api/acoes';
 import { useOficina } from '../../api/catalogo';
@@ -16,10 +17,23 @@ import {
   iniciais,
 } from '../../lib/format';
 import { useSessao } from '../acesso/sessao';
-import { Badge, BtnGhost, BtnPerigo, BtnPrimary, BtnWhatsApp, InfoLinha, Modal, Placa, Secao, Vazio } from '../../components/ui';
+import { Badge, BtnGhost, BtnPerigo, BtnPrimary, BtnWhatsApp, InfoLinha, MenuMais, Modal, Placa, Secao, Vazio } from '../../components/ui';
+import FormVeiculo from '../veiculos/FormVeiculo';
 
 /** Ficha do cliente: contato, veículos, fiado e histórico de OS (RN-16/17). */
-export default function FichaCliente({ clienteId, onFechar, onEditar }: { clienteId: string; onFechar: () => void; onEditar: () => void }) {
+export default function FichaCliente({
+  clienteId,
+  onFechar,
+  onEditar,
+  onExcluir,
+}: {
+  clienteId: string;
+  onFechar: () => void;
+  onEditar: () => void;
+  /** No celular a lista não tem o ícone de excluir: fica no "Mais" daqui. */
+  onExcluir?: (c: ClienteResumoDTO) => void;
+}) {
+  const [novoCarro, setNovoCarro] = useState(false);
   const navegar = useNavigate();
   const avisos = useAvisos();
   const oficina = useOficina();
@@ -57,11 +71,30 @@ export default function FichaCliente({ clienteId, onFechar, onEditar }: { client
       footer={
         <>
           {c && pode('apagarRegistros') && (
-            <BtnPerigo icone={UserX} onClick={() => void pedirAnonimizacao()} className="mr-auto" disabled={anonimizar.isPending}>
+            <BtnPerigo icone={UserX} onClick={() => void pedirAnonimizacao()} className="mr-auto max-md:hidden" disabled={anonimizar.isPending}>
               LGPD: apagar dados
             </BtnPerigo>
           )}
-          <BtnGhost onClick={onFechar}>Fechar</BtnGhost>
+          {/* Celular: o que é raro (excluir, LGPD) fica no "Mais". */}
+          {c && (
+            <MenuMais
+              className="md:hidden"
+              titulo={c.nome}
+              itens={[
+                {
+                  rotulo: 'Excluir cliente',
+                  icone: Trash2,
+                  perigo: true,
+                  visivel: !!onExcluir,
+                  onClick: () => onExcluir?.({ ...c, qtdVeiculos: c.veiculos.length } as ClienteResumoDTO),
+                },
+                { rotulo: 'LGPD: apagar dados pessoais', icone: UserX, perigo: true, visivel: pode('apagarRegistros'), onClick: () => void pedirAnonimizacao() },
+              ]}
+            />
+          )}
+          <BtnGhost onClick={onFechar} className="max-md:hidden">
+            Fechar
+          </BtnGhost>
           <BtnPrimary icone={Pencil} onClick={onEditar}>
             Editar cadastro
           </BtnPrimary>
@@ -80,8 +113,25 @@ export default function FichaCliente({ clienteId, onFechar, onEditar }: { client
                 Cliente desde {dataBR(c.dataCadastro)} · já gastou {brl(c.totalGasto)}
               </div>
             </div>
-            <BtnWhatsApp href={linkWhatsApp(zap, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${oficina.nome}.`)}>Chamar no WhatsApp</BtnWhatsApp>
+            <div className="max-md:w-full max-md:[&>a]:w-full">
+              <BtnWhatsApp href={linkWhatsApp(zap, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${oficina.nome}.`)}>Chamar no WhatsApp</BtnWhatsApp>
+            </div>
           </div>
+
+          {/* O próximo passo com este cliente, sem procurar em outra tela. */}
+          {pode('atender') && (
+            <div className="grid grid-cols-2 gap-2 md:hidden">
+              <BtnPrimary icone={FileText} onClick={() => navegar(`/orcamentos?novo=1&cliente=${c.id}`)}>
+                Orçamento
+              </BtnPrimary>
+              <BtnGhost
+                icone={ClipboardList}
+                onClick={() => navegar(c.veiculos.length === 1 ? `/ordens?nova=1&carro=${c.veiculos[0].id}` : '/ordens?nova=1')}
+              >
+                Abrir OS
+              </BtnGhost>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 bg-fundo rounded-xl p-3 text-sm">
             <InfoLinha rotulo="Telefone" valor={formatarTelefone(c.telefone)} />
@@ -107,7 +157,20 @@ export default function FichaCliente({ clienteId, onFechar, onEditar }: { client
             </div>
           )}
 
-          <Secao titulo={`Veículos (${c.veiculos.length})`}>
+          <Secao
+            titulo={`Veículos (${c.veiculos.length})`}
+            acao={
+              pode('cadastrarClientes') && (
+                <button
+                  type="button"
+                  onClick={() => setNovoCarro(true)}
+                  className="text-xs max-md:text-sm font-bold text-laranja hover:underline inline-flex items-center gap-1 max-md:min-h-[36px]"
+                >
+                  <Plus size={14} /> Adicionar carro
+                </button>
+              )
+            }
+          >
             {c.veiculos.length === 0 ? (
               <Vazio>Nenhum veículo cadastrado</Vazio>
             ) : (
@@ -159,13 +222,15 @@ export default function FichaCliente({ clienteId, onFechar, onEditar }: { client
                   <button
                     key={o.id}
                     onClick={() => navegar(`/ordens?abrir=${o.id}`)}
-                    className="w-full text-left flex items-center gap-3 px-3 py-2 text-sm hover:bg-fundo/60"
+                    className="w-full text-left flex items-center gap-3 max-md:gap-x-2 px-3 py-2 max-md:py-2.5 text-sm max-md:text-[15px] hover:bg-fundo/60 max-md:flex-wrap"
                   >
-                    <ClipboardList size={14} className="text-grafite/40 shrink-0" />
+                    <ClipboardList size={14} className="text-grafite/40 shrink-0 max-md:hidden" />
                     <span className="font-mono font-bold text-grafite/50">#{o.numero}</span>
                     <span className="text-grafite/60 whitespace-nowrap">{dataBR(o.dataAbertura)}</span>
-                    <span className="truncate">{o.carro.modelo}</span>
-                    <Badge cor={CORES_STATUS_OS[o.status]}>{LABEL_STATUS_OS[o.status]}</Badge>
+                    <span className="truncate max-md:flex-1 max-md:min-w-0">{o.carro.modelo}</span>
+                    <span className="max-md:order-last max-md:w-full max-md:flex max-md:items-center max-md:gap-2">
+                      <Badge cor={CORES_STATUS_OS[o.status]}>{LABEL_STATUS_OS[o.status]}</Badge>
+                    </span>
                     <span className="ml-auto font-bold tabular-nums">{brl(o.total)}</span>
                     {o.pago && o.formaPagamento && (
                       <span title="Pago" className="text-verde">
@@ -177,6 +242,15 @@ export default function FichaCliente({ clienteId, onFechar, onEditar }: { client
               </div>
             )}
           </Secao>
+
+          {novoCarro && (
+            <FormVeiculo
+              veiculo={null}
+              dono={{ id: c.id, nome: c.nome, telefone: c.telefone }}
+              onFechar={() => setNovoCarro(false)}
+              onSalvo={() => setNovoCarro(false)}
+            />
+          )}
 
           {c.observacoes && (
             <div className="text-sm text-grafite/70 bg-amarelo-bg/40 rounded-lg p-3 flex gap-2">

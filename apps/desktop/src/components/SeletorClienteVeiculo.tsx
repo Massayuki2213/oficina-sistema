@@ -83,6 +83,17 @@ export function SeletorClienteVeiculo({
         />
       </Campo>
 
+      {/* Celular: com o teclado aberto o "cadastrar" do pé da lista some atrás dele. */}
+      {!cliente && !clienteFixo && (
+        <button
+          type="button"
+          onClick={() => setNovoCliente(sugestao?.nome || '')}
+          className="md:hidden -mt-1 w-full min-h-[44px] rounded-xl border-[1.6px] border-dashed border-linha text-laranja font-bold inline-flex items-center justify-center gap-1.5"
+        >
+          <Plus size={17} /> Cliente novo (cadastrar agora)
+        </button>
+      )}
+
       {cliente && (
         <Campo label={veiculoOpcional ? 'Veículo (opcional)' : 'Veículo'} erro={erroVeiculo}>
           <div className="grid sm:grid-cols-2 gap-2">
@@ -93,7 +104,7 @@ export function SeletorClienteVeiculo({
                   type="button"
                   key={v.id}
                   onClick={() => onVeiculo(escolhido && veiculoOpcional ? null : v.id)}
-                  className={`text-left border-[1.6px] rounded-lg px-3 py-2 flex items-center gap-2 transition ${
+                  className={`text-left border-[1.6px] rounded-lg px-3 py-2 max-md:py-2.5 flex items-center gap-2 transition ${
                     escolhido ? 'border-laranja bg-laranja/5' : 'border-linha hover:bg-fundo'
                   }`}
                 >
@@ -111,7 +122,7 @@ export function SeletorClienteVeiculo({
             <button
               type="button"
               onClick={() => setNovoVeiculo(true)}
-              className="border-[1.6px] border-dashed border-linha rounded-lg px-3 py-2 text-sm font-bold text-laranja hover:bg-fundo inline-flex items-center justify-center gap-1.5"
+              className="border-[1.6px] border-dashed border-linha rounded-lg px-3 py-2 max-md:min-h-[44px] text-sm max-md:text-base font-bold text-laranja hover:bg-fundo inline-flex items-center justify-center gap-1.5"
             >
               <Plus size={15} /> Novo veículo
             </button>

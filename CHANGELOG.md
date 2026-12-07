@@ -4,6 +4,34 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · versões
 
 ## [Não lançado]
 
+## [1.0.0-rc.6] — 2026-12-07
+
+Feito para o celular: o uso principal agora é pelo telefone. No computador a tela continua igual.
+
+### Adicionado
+
+- **Barra de baixo no celular**: Início, OS, **+ Novo**, Agenda, Clientes (ou Estoque) e Mais, no
+  lugar do menu lateral. O "+ Novo" abre Orçamento, Nova OS, Venda de balcão, Marcar horário, Novo
+  cliente e Novo veículo; o "Mais" junta o resto do sistema em blocos grandes, com o Sair.
+- **Listas em cartões** no celular (OS, orçamentos, clientes, veículos, estoque, caixa, contas,
+  vendas, compras, despesas, serviços, autopeças, equipe, auditoria, movimentação): nada de
+  arrastar para o lado. Os filtros ficam num botão "Filtros" e as ações de cada item abrem uma
+  folha de baixo.
+- **Cadastro rápido de cliente pelo celular**: nome, telefone/WhatsApp e o carro (placa, marca,
+  modelo, ano) numa tela só; o resto fica em "Mais dados". Na ficha do cliente, "Adicionar carro",
+  "Orçamento" e "Abrir OS" à mão; no orçamento e na OS, "Cliente novo (cadastrar agora)".
+- **Próximo passo do orçamento**: depois de criado, botões grandes para mandar no WhatsApp e para
+  abrir a OS quando o cliente aprovar. Na OS concluída, "Avisar o cliente no WhatsApp".
+
+### Mudado
+
+- Letras, botões e campos maiores no celular (toque de 44px, campos de 16px para o iPhone não dar
+  zoom); avisos aparecem no alto da tela para não cobrir os botões; a Agenda abre no dia.
+- Itens do orçamento, da OS e da venda em duas linhas no celular (nome em cima; quantidade, preço e
+  total embaixo).
+
+## [1.0.0-rc.5] — 2026-10-27
+
 ### Adicionado
 
 - **Quadro do dia na Agenda** (Semana / Dia): os horários do dia em três colunas, A chegar, Chegou

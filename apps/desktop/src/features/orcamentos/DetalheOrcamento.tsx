@@ -8,6 +8,7 @@ import { useOficina } from '../../api/catalogo';
 import { useAvisos } from '../../lib/avisos';
 import { CORES_STATUS_ORCAMENTO, LABEL_STATUS_ORCAMENTO, dataBR, formatarTelefone, relativo } from '../../lib/format';
 import { linkWhatsApp, mensagens } from '../../lib/whatsapp';
+import { useCelular } from '../../lib/tela';
 import { useSessao } from '../acesso/sessao';
 import { Badge, BtnGhost, BtnPrimary, BtnWhatsApp, ErroAoCarregar, MenuMais, Modal, Placa, Secao } from '../../components/ui';
 import { DocumentoImpressao, OrcamentoDoc } from '../../components/Impressao';
@@ -21,8 +22,20 @@ export const chaveOrcamento = (id: string) => ['orcamentos', id] as const;
 /** Pode virar OS: em aberto e dentro da validade. */
 export const aprovavel = (o: { status: StatusOrcamento }) => o.status === 'RASCUNHO' || o.status === 'ENVIADO';
 
-export function DetalheOrcamento({ id, onFechar, onAbrir }: { id: string; onFechar: () => void; onAbrir: (id: string) => void }) {
+export function DetalheOrcamento({
+  id,
+  onFechar,
+  onAbrir,
+  recemCriado,
+}: {
+  id: string;
+  onFechar: () => void;
+  onAbrir: (id: string) => void;
+  /** Acabou de ser criado: mostra o próximo passo (mandar ao cliente). */
+  recemCriado?: boolean;
+}) {
   const navegar = useNavigate();
+  const celular = useCelular();
   const qc = useQueryClient();
   const avisos = useAvisos();
   const oficina = useOficina();
@@ -80,6 +93,71 @@ export function DetalheOrcamento({ id, onFechar, onAbrir }: { id: string; onFech
   const telefone = o ? (o.cliente?.whatsapp ?? o.cliente?.telefone ?? o.contatoTelefone) : null;
   const rapido = o && !o.clienteId;
 
+  const itensMais = o
+    ? [
+        { rotulo: 'Refazer com os preços de hoje', icone: Copy, onClick: () => void duplicar() },
+        { rotulo: 'Marcar como enviado', icone: Send, onClick: () => void mudarStatus('ENVIADO', 'Marcado como enviado.'), visivel: o.status === 'RASCUNHO' },
+        { rotulo: 'Voltar para rascunho', icone: Undo2, onClick: () => void mudarStatus('RASCUNHO'), visivel: o.status === 'ENVIADO' || o.status === 'RECUSADO' },
+        { rotulo: 'Vincular a um cliente', icone: Link2, onClick: () => setJanela('identificar'), visivel: !o.carroId && o.status !== 'APROVADO' },
+        {
+          rotulo: 'Cliente recusou',
+          icone: Ban,
+          perigo: true,
+          onClick: () => void mudarStatus('RECUSADO', 'Orçamento marcado como recusado.'),
+          visivel: o.status === 'RASCUNHO' || o.status === 'ENVIADO' || o.status === 'EXPIRADO',
+        },
+        { rotulo: 'Excluir', icone: Trash2, perigo: true, onClick: () => void excluir(), visivel: pode('apagarRegistros') && !o.os },
+      ]
+    : [];
+
+  const enviarWhats = o && (
+    <BtnWhatsApp
+      href={linkWhatsApp(telefone, mensagens.orcamento(o, oficina))}
+      onClick={() => {
+        // Mandou pelo WhatsApp: está enviado.
+        if (o.status === 'RASCUNHO') void mudarStatus('ENVIADO');
+      }}
+    >
+      {celular ? 'Mandar no WhatsApp' : 'Enviar no WhatsApp'}
+    </BtnWhatsApp>
+  );
+
+  // Celular: o próximo passo em botões grandes, um embaixo do outro; o resto no "Mais".
+  const rodapeCelular = o && (
+    <div className="w-full grid gap-2">
+      {aprovavel(o) && (
+        <>
+          {linkWhatsApp(telefone, '') ? (
+            <div className="[&>a]:w-full [&>a]:min-h-[48px] [&>a]:text-base [&>a]:!bg-[#25D366] [&>a]:!text-white">{enviarWhats}</div>
+          ) : (
+            <p className="text-sm text-grafite/55 text-center">Sem telefone: cadastre o telefone para mandar no WhatsApp.</p>
+          )}
+          <BtnPrimary icone={ClipboardList} onClick={() => setJanela('aprovar')} disabled={ocupado} className="w-full min-h-[48px] text-base">
+            Cliente aprovou: abrir OS
+          </BtnPrimary>
+        </>
+      )}
+      {o.os && (
+        <BtnPrimary icone={ClipboardList} onClick={() => navegar(`/ordens?abrir=${o.os!.id}`)} className="w-full min-h-[48px] text-base">
+          Ver a OS #{o.os.numero}
+        </BtnPrimary>
+      )}
+      <div className="grid grid-cols-3 gap-2">
+        {o.status !== 'APROVADO' ? (
+          <BtnGhost icone={Pencil} onClick={() => setJanela('editar')} disabled={ocupado}>
+            Editar
+          </BtnGhost>
+        ) : (
+          <span />
+        )}
+        <BtnGhost icone={Printer} onClick={() => setJanela('imprimir')}>
+          PDF
+        </BtnGhost>
+        <MenuMais titulo={`Orçamento #${o.numero}`} itens={itensMais} />
+      </div>
+    </div>
+  );
+
   return (
     <>
       <Modal
@@ -103,43 +181,23 @@ export function DetalheOrcamento({ id, onFechar, onAbrir }: { id: string; onFech
         semConfirmarDescarte
         semFocoInicial
         footer={
-          o && (
+          o &&
+          (celular ? (
+            rodapeCelular
+          ) : (
             <>
               <div className="flex flex-wrap gap-2 mr-auto">
                 <BtnGhost icone={Printer} onClick={() => setJanela('imprimir')} titulo="Imprimir ou salvar em PDF">
                   Imprimir
                 </BtnGhost>
-                <MenuMais
-                  itens={[
-                    { rotulo: 'Refazer com os preços de hoje', icone: Copy, onClick: () => void duplicar() },
-                    { rotulo: 'Marcar como enviado', icone: Send, onClick: () => void mudarStatus('ENVIADO', 'Marcado como enviado.'), visivel: o.status === 'RASCUNHO' },
-                    { rotulo: 'Voltar para rascunho', icone: Undo2, onClick: () => void mudarStatus('RASCUNHO'), visivel: o.status === 'ENVIADO' || o.status === 'RECUSADO' },
-                    { rotulo: 'Vincular a um cliente', icone: Link2, onClick: () => setJanela('identificar'), visivel: !o.carroId && o.status !== 'APROVADO' },
-                    {
-                      rotulo: 'Cliente recusou',
-                      icone: Ban,
-                      perigo: true,
-                      onClick: () => void mudarStatus('RECUSADO', 'Orçamento marcado como recusado.'),
-                      visivel: o.status === 'RASCUNHO' || o.status === 'ENVIADO' || o.status === 'EXPIRADO',
-                    },
-                    { rotulo: 'Excluir', icone: Trash2, perigo: true, onClick: () => void excluir(), visivel: pode('apagarRegistros') && !o.os },
-                  ]}
-                />
+                <MenuMais itens={itensMais} />
               </div>
               {o.status !== 'APROVADO' && (
                 <BtnGhost icone={Pencil} onClick={() => setJanela('editar')} disabled={ocupado}>
                   Editar
                 </BtnGhost>
               )}
-              <BtnWhatsApp
-                href={linkWhatsApp(telefone, mensagens.orcamento(o, oficina))}
-                onClick={() => {
-                  // Mandou pelo WhatsApp: está enviado.
-                  if (o.status === 'RASCUNHO') void mudarStatus('ENVIADO');
-                }}
-              >
-                Enviar no WhatsApp
-              </BtnWhatsApp>
+              {enviarWhats}
               {aprovavel(o) && (
                 <BtnPrimary icone={ClipboardList} onClick={() => setJanela('aprovar')} disabled={ocupado}>
                   Aprovar e abrir OS
@@ -151,7 +209,7 @@ export function DetalheOrcamento({ id, onFechar, onAbrir }: { id: string; onFech
                 </BtnPrimary>
               )}
             </>
-          )
+          ))
         }
       >
         {consulta.isPending ? (
@@ -159,7 +217,7 @@ export function DetalheOrcamento({ id, onFechar, onAbrir }: { id: string; onFech
         ) : !o ? (
           <ErroAoCarregar erro={consulta.error} onTentar={() => void consulta.refetch()} />
         ) : (
-          <Corpo o={o} onDuplicar={() => void duplicar()} />
+          <Corpo o={o} onDuplicar={() => void duplicar()} recemCriado={recemCriado} temTelefone={!!linkWhatsApp(telefone, '')} />
         )}
       </Modal>
 
@@ -200,12 +258,28 @@ function Faixa({ cor, icone: Icone, children }: { cor: string; icone: typeof Ale
   );
 }
 
-function Corpo({ o, onDuplicar }: { o: OrcamentoDTO; onDuplicar: () => void }) {
+function Corpo({ o, onDuplicar, recemCriado, temTelefone }: { o: OrcamentoDTO; onDuplicar: () => void; recemCriado?: boolean; temTelefone: boolean }) {
   const telefone = o.cliente?.whatsapp ?? o.cliente?.telefone ?? o.contatoTelefone;
   const venceLogo = aprovavel(o) && new Date(o.validade).getTime() - Date.now() < 3 * 86_400_000;
+  const celular = useCelular();
 
   return (
     <div className="space-y-4">
+      {/* O passo seguinte, dito com todas as letras: quem cria um orçamento
+          nem sempre sabe que precisa mandar e depois "aprovar". */}
+      {recemCriado && o.status === 'RASCUNHO' && (
+        <div className="rounded-xl bg-verde-bg text-grafite px-3.5 py-3 text-sm">
+          <div className="flex items-center gap-2 font-extrabold text-verde text-base">
+            <CheckCircle2 size={18} /> Orçamento #{o.numero} criado — {brl(o.total)}
+          </div>
+          <ol className="mt-1.5 space-y-0.5 list-decimal pl-5 text-grafite/75">
+            <li>{temTelefone ? 'Mande para o cliente pelo WhatsApp (botão verde).' : 'Passe o valor ao cliente (ou imprima / salve em PDF).'}</li>
+            <li>
+              Quando ele aprovar, toque em <strong>{celular ? '"Cliente aprovou: abrir OS"' : '"Aprovar e abrir OS"'}</strong> — o carro entra na oficina.
+            </li>
+          </ol>
+        </div>
+      )}
       {o.status === 'EXPIRADO' && (
         <Faixa cor="bg-amarelo-bg text-amarelo" icone={FileClock}>
           Venceu em {dataBR(o.validade)}. Para aprovar, refaça com os preços de hoje.
@@ -225,14 +299,14 @@ function Corpo({ o, onDuplicar }: { o: OrcamentoDTO; onDuplicar: () => void }) {
         </Faixa>
       )}
 
-      <div className="grid md:grid-cols-3 gap-3">
-        <div className="bg-fundo rounded-xl p-3.5">
-          <div className="text-[11px] font-bold text-grafite/40 uppercase tracking-wide">Cliente</div>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+        <div className="bg-fundo rounded-xl p-3.5 max-md:col-span-2">
+          <div className="text-[11px] max-md:text-xs font-bold text-grafite/40 uppercase tracking-wide">Cliente</div>
           <div className="font-extrabold text-petroleo mt-0.5">{o.cliente?.nome ?? o.contatoNome ?? 'Sem nome'}</div>
           <div className="text-sm text-grafite/60">{telefone ? formatarTelefone(telefone) : 'sem telefone'}</div>
         </div>
         <div className="bg-fundo rounded-xl p-3.5">
-          <div className="text-[11px] font-bold text-grafite/40 uppercase tracking-wide">Veículo</div>
+          <div className="text-[11px] max-md:text-xs font-bold text-grafite/40 uppercase tracking-wide">Veículo</div>
           {o.carro ? (
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
               <Placa placa={o.carro.placa} />
@@ -246,7 +320,7 @@ function Corpo({ o, onDuplicar }: { o: OrcamentoDTO; onDuplicar: () => void }) {
           {o.carro?.ano && <div className="text-sm text-grafite/60">{o.carro.ano}</div>}
         </div>
         <div className={`rounded-xl p-3.5 ${venceLogo ? 'bg-amarelo-bg' : 'bg-fundo'}`}>
-          <div className="text-[11px] font-bold text-grafite/40 uppercase tracking-wide">Validade</div>
+          <div className="text-[11px] max-md:text-xs font-bold text-grafite/40 uppercase tracking-wide">Validade</div>
           <div className="font-extrabold text-petroleo mt-0.5">{dataBR(o.validade)}</div>
           <div className={`text-sm ${venceLogo ? 'text-amarelo font-bold' : 'text-grafite/60'}`}>
             {aprovavel(o) ? `vence ${relativo(o.validade)}` : `feito em ${dataBR(o.data)}`}
@@ -318,9 +392,9 @@ function Linha({
   aviso?: string;
 }) {
   return (
-    <div className="flex items-center gap-3 px-3.5 py-2.5 text-sm">
+    <div className="flex items-center gap-3 max-md:gap-2 px-3.5 py-2.5 text-sm max-md:text-[15px]">
       <div className="flex-1 min-w-0">
-        <div className="font-bold truncate">{nome}</div>
+        <div className="font-bold truncate max-md:whitespace-normal max-md:leading-snug">{nome}</div>
         <div className="text-xs text-grafite/50">
           {tipo} · {brl(unit)}
           {unit !== catalogo && catalogo > 0 && <span> (tabela {brl(catalogo)})</span>}
@@ -331,8 +405,8 @@ function Linha({
           )}
         </div>
       </div>
-      <div className="w-20 text-center tabular-nums text-grafite/70">{qtd}</div>
-      <div className="w-28 text-right font-bold tabular-nums">{brl(total)}</div>
+      <div className="w-20 max-md:w-auto text-center tabular-nums text-grafite/70 shrink-0">{qtd}</div>
+      <div className="w-28 max-md:w-auto text-right font-bold tabular-nums shrink-0">{brl(total)}</div>
     </div>
   );
 }

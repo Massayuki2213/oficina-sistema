@@ -65,7 +65,7 @@ function Coluna({ titulo, qtd, destaque, vazio, children }: { titulo: string; qt
   return (
     <section className={`bg-white rounded-2xl border shadow-sm ${destaque ? 'border-laranja/40' : 'border-linha'}`}>
       <header className="flex items-center justify-between px-3.5 py-2.5 border-b border-linha">
-        <h2 className={`text-xs font-bold uppercase tracking-wide ${destaque ? 'text-laranja' : 'text-grafite/55'}`}>{titulo}</h2>
+        <h2 className={`text-xs max-md:text-sm font-bold uppercase tracking-wide ${destaque ? 'text-laranja' : 'text-grafite/55'}`}>{titulo}</h2>
         <span className="text-sm font-extrabold text-petroleo tabular-nums">{qtd}</span>
       </header>
       <div className="p-2.5 space-y-2.5">{qtd === 0 ? <div className="text-xs text-grafite/35 text-center py-4">{vazio}</div> : children}</div>
@@ -108,8 +108,8 @@ function Cartao({ v, onAbrir }: { v: VisitaDTO; onAbrir: (v: VisitaDTO) => void 
       </div>
 
       <button type="button" onClick={() => onAbrir(v)} className="block text-left mt-1 group" title="Ver o horário">
-        <span className="block font-bold text-sm text-petroleo group-hover:underline">{v.cliente.nome}</span>
-        {telefone && <span className="block text-xs text-grafite/50">{formatarTelefone(telefone)}</span>}
+        <span className="block font-bold text-sm max-md:text-base text-petroleo group-hover:underline">{v.cliente.nome}</span>
+        {telefone && <span className="block text-xs max-md:text-sm text-grafite/50">{formatarTelefone(telefone)}</span>}
       </button>
 
       {v.carro ? (
@@ -124,7 +124,7 @@ function Cartao({ v, onAbrir }: { v: VisitaDTO; onAbrir: (v: VisitaDTO) => void 
       {v.observacoes && <p className="text-xs text-grafite/65 italic mt-1.5 line-clamp-2">"{v.observacoes}"</p>}
 
       {!semAtendimento && (
-        <div className="flex gap-2 flex-wrap mt-2 text-xs font-bold">
+        <div className="flex gap-2 flex-wrap mt-2 text-xs max-md:text-sm font-bold">
           {v.orcamento && (
             <button type="button" onClick={() => navegar(`/orcamentos?abrir=${v.orcamento!.id}`)} className="text-laranja hover:underline inline-flex items-center gap-1">
               <FileText size={12} /> Orçamento #{v.orcamento.numero}
@@ -157,7 +157,7 @@ function Cartao({ v, onAbrir }: { v: VisitaDTO; onAbrir: (v: VisitaDTO) => void 
             <button
               type="button"
               onClick={() => void mudar('CONFIRMADA', 'Horário confirmado.')}
-              className="text-xs font-bold text-grafite/60 hover:text-verde inline-flex items-center gap-1"
+              className="text-xs max-md:text-sm font-bold text-grafite/60 hover:text-verde inline-flex items-center gap-1"
             >
               <CalendarCheck size={13} /> Confirmado
             </button>
@@ -165,7 +165,7 @@ function Cartao({ v, onAbrir }: { v: VisitaDTO; onAbrir: (v: VisitaDTO) => void 
           <button
             type="button"
             onClick={() => void mudar('FALTOU', 'Falta registrada.')}
-            className="text-xs font-bold text-grafite/60 hover:text-vermelho inline-flex items-center gap-1"
+            className="text-xs max-md:text-sm font-bold text-grafite/60 hover:text-vermelho inline-flex items-center gap-1"
           >
             <UserX size={13} /> Faltou
           </button>
@@ -176,7 +176,7 @@ function Cartao({ v, onAbrir }: { v: VisitaDTO; onAbrir: (v: VisitaDTO) => void 
       )}
 
       {balcao && v.status === 'REALIZADA' && semAtendimento && (
-        <div className="flex items-center gap-3 flex-wrap mt-2.5 text-xs font-bold">
+        <div className="flex items-center gap-3 flex-wrap mt-2.5 text-xs max-md:text-sm font-bold">
           <button type="button" onClick={fazerOrcamento} className="text-laranja hover:underline inline-flex items-center gap-1">
             <FileText size={12} /> Fazer orçamento
           </button>

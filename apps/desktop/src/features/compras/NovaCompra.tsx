@@ -108,8 +108,8 @@ export function NovaCompra({ onFechar, onCriada }: { onFechar: () => void; onCri
         onEnviar={() => void salvar()}
         footer={
           <>
-            <span className="mr-auto self-center text-sm text-grafite/55">
-              Total <strong className="text-lg text-petroleo tabular-nums ml-1">{brl(total)}</strong>
+            <span className="mr-auto self-center text-sm text-grafite/55 max-sm:w-full max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:text-base">
+              Total <strong className="text-lg max-sm:text-xl text-petroleo tabular-nums ml-1">{brl(total)}</strong>
             </span>
             <BtnGhost onClick={onFechar}>Cancelar</BtnGhost>
             <BtnPrimary type="submit" icone={PackagePlus} disabled={enviando}>

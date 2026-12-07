@@ -6,7 +6,7 @@ import { brl, type OrcamentoDTO, type OrcamentoResumoDTO, type StatusOrcamento }
 import { http } from '../../api/http';
 import { useListaPaginada, useParametroDeTela } from '../../api/lista';
 import { CORES_STATUS_ORCAMENTO, LABEL_STATUS_ORCAMENTO, dataBR, relativo } from '../../lib/format';
-import { Badge, BtnPrimary, CampoBusca, EstadoTabela, PageHeader, Paginacao, Painel, Placa, linhaCls, tdCls, thCls } from '../../components/ui';
+import { Badge, BtnPrimary, CampoBusca, CartaoItem, EstadoTabela, ListaCelular, PageHeader, Paginacao, Painel, Placa, linhaCls, tdCls, thCls } from '../../components/ui';
 import { DetalheOrcamento, aprovavel, chaveOrcamento } from './DetalheOrcamento';
 import { FormOrcamento } from './FormOrcamento';
 import { AprovarOrcamento } from './AprovarOrcamento';
@@ -28,6 +28,8 @@ export default function OrcamentosPage() {
   const itens = lista.dados?.itens ?? [];
 
   const [aberto, setAberto] = useState<string | null>(null);
+  /** O que acabou de ser criado (mostra o próximo passo ao abrir). */
+  const [criado, setCriado] = useState<string | null>(null);
   const [novo, setNovo] = useState<{ carro?: string; cliente?: string; visita?: string } | null>(null);
   const [aprovando, setAprovando] = useState<OrcamentoDTO | null>(null);
 
@@ -55,21 +57,31 @@ export default function OrcamentosPage() {
 
   return (
     <div>
-      <PageHeader title="Orçamentos" subtitle={`${lista.dados?.total ?? 0} orçamento(s)`}>
+      <PageHeader
+        title="Orçamentos"
+        subtitle={`${lista.dados?.total ?? 0} orçamento(s)`}
+        acao={
+          <BtnPrimary icone={Plus} onClick={() => setNovo({})}>
+            <span className="max-md:hidden">Novo orçamento</span>
+            <span className="md:hidden">Novo</span>
+          </BtnPrimary>
+        }
+      >
         <CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Nº, cliente, placa ou telefone..." autoFocus />
-        <BtnPrimary icone={Plus} onClick={() => setNovo({})}>
-          Novo orçamento
-        </BtnPrimary>
       </PageHeader>
 
-      <div className="flex items-center gap-1 bg-white border border-linha rounded-xl p-1 overflow-x-auto mb-4 w-fit max-w-full" role="tablist">
+      {/* No celular as 6 situações ficam em duas linhas de 3 (nada escondido à direita). */}
+      <div
+        className="flex items-center gap-1 bg-white border border-linha rounded-xl p-1 overflow-x-auto mb-4 w-fit max-w-full max-md:grid max-md:grid-cols-3 max-md:w-full"
+        role="tablist"
+      >
         {ABAS.map((a) => (
           <button
             key={a.rotulo}
             role="tab"
             aria-selected={status === a.status}
             onClick={() => setStatus(a.status)}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-bold transition whitespace-nowrap ${
+            className={`px-3.5 py-1.5 max-md:px-1 max-md:py-2 max-md:text-[15px] rounded-lg text-sm font-bold transition whitespace-nowrap ${
               status === a.status ? 'bg-petroleo text-white shadow-sm' : 'text-grafite/60 hover:bg-fundo'
             }`}
           >
@@ -79,7 +91,7 @@ export default function OrcamentosPage() {
       </div>
 
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Nº</th>
@@ -155,10 +167,61 @@ export default function OrcamentosPage() {
             ))}
           </tbody>
         </table>
+        <ListaCelular
+          carregando={lista.consulta.isPending}
+          erro={lista.consulta.error}
+          vazio={itens.length === 0}
+          textoVazio={lista.busca ? 'Nenhum orçamento encontrado.' : 'Nenhum orçamento ainda. Que tal o primeiro?'}
+          onTentar={() => void lista.consulta.refetch()}
+        >
+          {itens.map((o) => (
+            <CartaoItem
+              key={o.id}
+              onClick={() => setAberto(o.id)}
+              titulo={
+                <>
+                  {o.cliente?.nome ?? (o.contatoNome || 'Sem nome')} <span className="font-mono text-sm font-bold text-grafite/40">#{o.numero}</span>
+                </>
+              }
+              sub={
+                o.carro ? (
+                  <span className="inline-flex items-center gap-1.5 flex-wrap">
+                    <Placa placa={o.carro.placa} /> {o.carro.modelo}
+                  </span>
+                ) : (
+                  (o.veiculoDescricao ?? 'veículo não informado')
+                )
+              }
+              extra={
+                <>
+                  <Badge cor={CORES_STATUS_ORCAMENTO[o.status]}>{LABEL_STATUS_ORCAMENTO[o.status]}</Badge>
+                  {!o.cliente && (
+                    <Badge cor="bg-azul-bg text-azul">
+                      <Zap size={11} /> Rápido
+                    </Badge>
+                  )}
+                  <span className="text-sm text-grafite/55">{aprovavel(o) ? `vence ${relativo(o.validade)}` : dataBR(o.data)}</span>
+                </>
+              }
+              direita={<span className="text-base font-extrabold tabular-nums">{brl(o.total)}</span>}
+            />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
 
-      {aberto && <DetalheOrcamento key={aberto} id={aberto} onFechar={() => setAberto(null)} onAbrir={setAberto} />}
+      {aberto && (
+        <DetalheOrcamento
+          key={aberto}
+          id={aberto}
+          recemCriado={criado === aberto}
+          onFechar={() => {
+            setAberto(null);
+            setCriado(null);
+          }}
+          onAbrir={setAberto}
+        />
+      )}
       {novo && (
         <FormOrcamento
           carroInicial={novo.carro}
@@ -167,6 +230,7 @@ export default function OrcamentosPage() {
           onFechar={() => setNovo(null)}
           onSalvo={(o) => {
             setNovo(null);
+            setCriado(o.id);
             setAberto(o.id);
           }}
         />

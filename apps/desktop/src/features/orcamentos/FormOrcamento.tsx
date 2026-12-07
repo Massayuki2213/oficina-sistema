@@ -142,8 +142,8 @@ export function FormOrcamento({
       onEnviar={() => void enviar()}
       footer={
         <>
-          <span className="mr-auto self-center text-sm text-grafite/55">
-            Total <strong className="text-lg text-petroleo tabular-nums ml-1">{brl(totais.total)}</strong>
+          <span className="mr-auto self-center text-sm text-grafite/55 max-sm:w-full max-sm:flex max-sm:items-baseline max-sm:justify-between max-sm:text-base">
+            Total <strong className="text-lg max-sm:text-xl text-petroleo tabular-nums ml-1">{brl(totais.total)}</strong>
           </span>
           <BtnGhost onClick={onFechar}>Cancelar</BtnGhost>
           <BtnPrimary type="submit" icone={FileText} disabled={enviando}>
@@ -165,14 +165,14 @@ export function FormOrcamento({
             role="radio"
             aria-checked={modo === m.id}
             onClick={() => setModo(m.id)}
-            className={`text-left border-[1.6px] rounded-xl px-3.5 py-2.5 flex items-start gap-2.5 transition ${
+            className={`text-left border-[1.6px] rounded-xl px-3.5 py-2.5 max-md:px-3 flex items-start gap-2.5 max-md:gap-2 transition ${
               modo === m.id ? 'border-laranja bg-laranja/5' : 'border-linha hover:bg-fundo'
             }`}
           >
             <m.icone size={18} className={modo === m.id ? 'text-laranja mt-0.5' : 'text-grafite/40 mt-0.5'} />
             <span>
-              <span className="block font-bold text-sm">{m.titulo}</span>
-              <span className="block text-xs text-grafite/50">{m.ajuda}</span>
+              <span className="block font-bold text-sm max-md:text-base">{m.titulo}</span>
+              <span className="block text-xs max-md:text-[13px] max-md:leading-snug text-grafite/50">{m.ajuda}</span>
             </span>
           </button>
         ))}
@@ -181,11 +181,13 @@ export function FormOrcamento({
       {modo === 'RAPIDO' ? (
         <div className="grid sm:grid-cols-3 gap-3">
           <Campo label="Nome (opcional)">
-            <input value={contatoNome} onChange={(e) => setContatoNome(e.target.value)} className={inputCls} maxLength={120} placeholder="Ex.: João" />
+            <input value={contatoNome} onChange={(e) => setContatoNome(e.target.value)} className={inputCls} maxLength={120} placeholder="Ex.: João" autoCapitalize="words" autoComplete="off" />
           </Campo>
           <Campo label="Telefone (opcional)" erro={erros.contatoTelefone || undefined} ajuda="Para mandar pelo WhatsApp.">
             <input
+              type="tel"
               inputMode="tel"
+              autoComplete="off"
               value={contatoTelefone}
               onChange={(e) => setContatoTelefone(mascaraTelefone(e.target.value))}
               className={inputCls}
@@ -193,7 +195,7 @@ export function FormOrcamento({
             />
           </Campo>
           <Campo label="Veículo (opcional)">
-            <input value={veiculoDescricao} onChange={(e) => setVeiculoDescricao(e.target.value)} className={inputCls} maxLength={120} placeholder="Ex.: Gol 2015" />
+            <input value={veiculoDescricao} onChange={(e) => setVeiculoDescricao(e.target.value)} className={inputCls} maxLength={120} placeholder="Ex.: Gol 2015" autoCapitalize="words" autoComplete="off" />
           </Campo>
         </div>
       ) : (
@@ -211,8 +213,8 @@ export function FormOrcamento({
       <EditorItens valor={itens} onChange={setItens} podeAlterarPreco={pode('darDesconto')} podeCadastrarServico={pode('atender')} podeCadastrarPeca={pode('atender')} />
       {erros.itens && <p className="text-vermelho text-xs font-semibold -mt-1.5">{erros.itens}</p>}
 
-      <div className="grid sm:grid-cols-[1fr_auto_auto] gap-3 items-start">
-        <Campo label="Observações (saem no orçamento)">
+      <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto_auto] gap-3 items-start">
+        <Campo label="Observações (saem no orçamento)" className="max-sm:col-span-2">
           <AreaTexto value={observacoes} onChange={(e) => setObservacoes(e.target.value)} rows={2} maxLength={1000} placeholder="Ex.: valores válidos para pagamento à vista." />
         </Campo>
         <Campo label="Validade (dias)" erro={erros.validade} className="sm:w-32">

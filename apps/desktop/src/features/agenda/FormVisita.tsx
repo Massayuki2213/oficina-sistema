@@ -144,14 +144,14 @@ export function FormVisita({ visita, diaInicial, onFechar }: { visita: VisitaDTO
         clienteFixo={!!visita || !editavel}
         erroCliente={erros.cliente}
       />
-      <div className="grid sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <Campo label="Dia">
           <input type="date" value={dia} onChange={(e) => setDia(e.target.value)} className={inputCls} disabled={!editavel} />
         </Campo>
         <Campo label="Hora">
           <input type="time" value={hora} step={900} onChange={(e) => setHora(e.target.value)} className={inputCls} disabled={!editavel} />
         </Campo>
-        <Campo label="Motivo">
+        <Campo label="Motivo" className="max-sm:col-span-2">
           <Selecao value={tipo} onChange={(e) => setTipo(e.target.value as TipoVisita)} disabled={!editavel}>
             {TIPOS_VISITA.map((t) => (
               <option key={t} value={t}>
@@ -168,7 +168,7 @@ export function FormVisita({ visita, diaInicial, onFechar }: { visita: VisitaDTO
               key={h}
               type="button"
               onClick={() => setHora(h)}
-              className={`text-xs font-semibold px-2.5 py-1 rounded-full ${hora === h ? 'bg-petroleo text-white' : 'bg-fundo hover:bg-linha text-grafite/70'}`}
+              className={`text-xs max-md:text-[15px] font-semibold px-2.5 py-1 max-md:px-3 max-md:py-2 rounded-full ${hora === h ? 'bg-petroleo text-white' : 'bg-fundo hover:bg-linha text-grafite/70'}`}
             >
               {h}
             </button>

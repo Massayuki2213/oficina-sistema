@@ -223,17 +223,21 @@ function Corpo({ os, usuario, acao, abrir, onAbrir }: PropsParte & { onAbrir: (i
       {os.status === 'CONCLUIDA' && (
         <Aviso cor="verde" icone={CheckCircle2}>
           Serviço concluído{os.dataConclusao ? ` ${relativo(os.dataConclusao)}` : ''}. Avise o cliente que o carro está pronto.
-          <span className="ml-auto">
+          <span className="ml-auto max-md:hidden">
             <BtnWhatsApp href={linkWhatsApp(telefone, mensagens.osPronta(os, oficina))} compacto>
               Avisar no WhatsApp
             </BtnWhatsApp>
+          </span>
+          {/* Celular: o aviso ao cliente vira um botão grande, o principal desta hora. */}
+          <span className="md:hidden w-full [&>a]:w-full [&>a]:min-h-[48px] [&>a]:text-base [&>a]:!bg-[#25D366] [&>a]:!text-white">
+            <BtnWhatsApp href={linkWhatsApp(telefone, mensagens.osPronta(os, oficina))}>Avisar o cliente no WhatsApp</BtnWhatsApp>
           </span>
         </Aviso>
       )}
 
       <div className="grid md:grid-cols-2 gap-3">
         <div className="bg-fundo rounded-xl p-3.5">
-          <div className="text-[11px] font-bold text-grafite/40 uppercase tracking-wide">Cliente</div>
+          <div className="text-[11px] max-md:text-xs font-bold text-grafite/40 uppercase tracking-wide">Cliente</div>
           <div className="flex items-center gap-2 mt-0.5">
             {p.cadastrarClientes ? (
               <button type="button" onClick={() => navegar(`/clientes?abrir=${os.cliente.id}`)} className="font-extrabold text-petroleo hover:underline text-left">
@@ -249,7 +253,7 @@ function Corpo({ os, usuario, acao, abrir, onAbrir }: PropsParte & { onAbrir: (i
           </div>
         </div>
         <div className="bg-fundo rounded-xl p-3.5">
-          <div className="text-[11px] font-bold text-grafite/40 uppercase tracking-wide">Veículo</div>
+          <div className="text-[11px] max-md:text-xs font-bold text-grafite/40 uppercase tracking-wide">Veículo</div>
           <div className="flex items-center gap-2 mt-0.5">
             <Placa placa={os.carro.placa} />
             <span className="font-extrabold text-petroleo">
@@ -264,7 +268,7 @@ function Corpo({ os, usuario, acao, abrir, onAbrir }: PropsParte & { onAbrir: (i
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm max-md:text-[15px]">
         <InfoLinha rotulo="Abertura" valor={dataHoraBR(os.dataAbertura)} />
         <InfoLinha
           rotulo="Previsão"
@@ -284,8 +288,12 @@ function Corpo({ os, usuario, acao, abrir, onAbrir }: PropsParte & { onAbrir: (i
           podeEditar={p.atender && os.status !== 'CANCELADA'}
           acaoExtra={
             p.atender && !encerrada ? (
-              <button type="button" onClick={() => abrir('entrada')} className="text-xs font-bold text-laranja hover:underline inline-flex items-center gap-1">
-                <Pencil size={11} /> KM e previsão
+              <button
+                type="button"
+                onClick={() => abrir('entrada')}
+                className="text-xs max-md:text-sm max-md:min-h-[36px] font-bold text-laranja hover:underline inline-flex items-center gap-1"
+              >
+                <Pencil size={12} /> KM e previsão
               </button>
             ) : undefined
           }
@@ -347,9 +355,9 @@ function Aviso({ cor, icone: Icone, children }: { cor: 'verde' | 'azul' | 'verme
     amarelo: 'bg-amarelo-bg text-amarelo',
   }[cor];
   return (
-    <div className={`flex items-center gap-2 flex-wrap rounded-xl px-3.5 py-2.5 text-sm font-bold ${cores}`}>
-      <Icone size={17} className="shrink-0" />
-      {children}
+    <div className={`flex items-center max-md:items-start gap-2 rounded-xl px-3.5 py-2.5 text-sm max-md:text-[15px] font-bold ${cores}`}>
+      <Icone size={17} className="shrink-0 max-md:mt-0.5" />
+      <div className="flex-1 min-w-0 flex items-center gap-x-2 gap-y-2 flex-wrap">{children}</div>
     </div>
   );
 }
@@ -485,25 +493,29 @@ function TextoDaOS({
         <span className="flex items-center gap-3">
           {acaoExtra}
           {podeEditar && texto === null && (
-            <button type="button" onClick={() => setTexto(valor ?? '')} className="text-xs font-bold text-laranja hover:underline inline-flex items-center gap-1">
-              <Pencil size={11} /> {valor ? 'Editar' : 'Escrever'}
+            <button
+              type="button"
+              onClick={() => setTexto(valor ?? '')}
+              className="text-xs max-md:text-sm max-md:min-h-[36px] font-bold text-laranja hover:underline inline-flex items-center gap-1"
+            >
+              <Pencil size={12} /> {valor ? 'Editar' : 'Escrever'}
             </button>
           )}
         </span>
       }
     >
       {texto === null ? (
-        <div className={`text-sm whitespace-pre-wrap rounded-lg border border-linha px-3 py-2 min-h-[3.25rem] ${valor ? '' : 'text-grafite/40'}`}>
+        <div className={`text-sm max-md:text-base whitespace-pre-wrap rounded-lg border border-linha px-3 py-2 min-h-[3.25rem] ${valor ? '' : 'text-grafite/40'}`}>
           {valor || vazio}
         </div>
       ) : (
         <div className="space-y-2" onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), setTexto(null))}>
           <AreaTexto value={texto} autoFocus maxLength={4000} onChange={(e) => setTexto(e.target.value)} />
           <div className="flex justify-end gap-2">
-            <BtnGhost onClick={() => setTexto(null)} className="!py-1.5 !px-3 text-sm">
+            <BtnGhost onClick={() => setTexto(null)} className="!py-1.5 !px-3 text-sm max-md:flex-1">
               Cancelar
             </BtnGhost>
-            <BtnPrimary onClick={() => void salvar()} disabled={salvando} className="!py-1.5 !px-3 text-sm">
+            <BtnPrimary onClick={() => void salvar()} disabled={salvando} className="!py-1.5 !px-3 text-sm max-md:flex-1">
               {salvando ? 'Salvando...' : 'Salvar'}
             </BtnPrimary>
           </div>
@@ -531,9 +543,9 @@ function Pagamento({ os }: { os: OrdemServicoDTO }) {
           )}
         </div>
         {os.pagamentos.map((pg) => (
-          <div key={pg.id} className="flex items-center gap-3 px-3.5 py-2 border-t border-linha text-sm">
+          <div key={pg.id} className="flex items-center gap-3 max-md:gap-x-2 max-md:flex-wrap px-3.5 py-2 border-t border-linha text-sm">
             <span className="text-grafite/50 tabular-nums w-28 shrink-0">{dataHoraBR(pg.data)}</span>
-            <span className="flex-1 min-w-0 truncate">{pg.descricao}</span>
+            <span className="flex-1 min-w-0 truncate max-md:order-first max-md:basis-full">{pg.descricao}</span>
             {pg.forma && <span className="text-grafite/50 text-xs">{LABEL_FORMA_PAGAMENTO[pg.forma]}</span>}
             <span className={`w-28 text-right font-bold tabular-nums ${pg.tipo === 'SAIDA' ? 'text-vermelho' : 'text-verde'}`}>
               {pg.tipo === 'SAIDA' ? '−' : '+'}
@@ -542,7 +554,7 @@ function Pagamento({ os }: { os: OrdemServicoDTO }) {
           </div>
         ))}
         {os.parcelas.map((pc) => (
-          <div key={pc.id} className="flex items-center gap-3 px-3.5 py-2 border-t border-linha text-sm">
+          <div key={pc.id} className="flex items-center gap-3 max-md:gap-x-2 max-md:flex-wrap px-3.5 py-2 border-t border-linha text-sm">
             <span className="text-grafite/50 w-28 shrink-0">
               Parcela {pc.parcela}/{pc.totalParcelas}
             </span>

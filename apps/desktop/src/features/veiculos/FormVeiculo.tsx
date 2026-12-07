@@ -8,8 +8,8 @@ import { formatarTelefone as fmtTel } from '../../lib/format';
 import { mascaraPlaca, textoParaNumero } from '../../lib/mascaras';
 import { BtnGhost, BtnPrimary, BuscaSelect, Campo, ErroFormulario, Modal, inputCls } from '../../components/ui';
 import FormCliente from '../clientes/FormCliente';
+import { MARCAS } from './marcas';
 
-const MARCAS = ['Chevrolet', 'Fiat', 'Ford', 'Honda', 'Hyundai', 'Jeep', 'Mitsubishi', 'Nissan', 'Peugeot', 'Renault', 'Toyota', 'Volkswagen', 'BYD', 'Citroën', 'Kia'];
 const COMBUSTIVEIS = ['Flex', 'Gasolina', 'Etanol', 'Diesel', 'GNV', 'Híbrido', 'Elétrico'];
 
 type DonoEscolhido = Pick<ClienteResumoDTO, 'id' | 'nome'> & Partial<Pick<ClienteResumoDTO, 'telefone'>>;
@@ -123,14 +123,17 @@ export default function FormVeiculo({
             value={form.placa}
             onChange={(e) => set('placa', mascaraPlaca(e.target.value))}
             placeholder="ABC1D23"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            autoComplete="off"
             className={`${inputCls} font-mono uppercase tracking-wider`}
           />
         </Campo>
         <Campo label="Marca" erro={erros.marca?.[0]}>
-          <input value={form.marca} onChange={(e) => set('marca', e.target.value)} className={inputCls} list="marcas-veiculo" />
+          <input value={form.marca} onChange={(e) => set('marca', e.target.value)} className={inputCls} list="marcas-veiculo" autoCapitalize="words" />
         </Campo>
         <Campo label="Modelo" erro={erros.modelo?.[0]}>
-          <input value={form.modelo} onChange={(e) => set('modelo', e.target.value)} className={inputCls} />
+          <input value={form.modelo} onChange={(e) => set('modelo', e.target.value)} className={inputCls} autoCapitalize="words" />
         </Campo>
         <Campo label="Ano" erro={erros.ano?.[0]}>
           <input inputMode="numeric" value={form.ano} onChange={(e) => set('ano', e.target.value.replace(/\D/g, '').slice(0, 4))} className={inputCls} />

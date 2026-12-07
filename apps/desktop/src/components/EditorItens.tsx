@@ -14,6 +14,7 @@ import {
 import type { ItemPecaInput, ItemServicoInput } from '@hermes/shared/schemas';
 import { buscarPecas, buscarServicos } from '../api/catalogo';
 import { numeroParaTexto, textoParaNumero, valorParaCentavos } from '../lib/mascaras';
+import { useCelular } from '../lib/tela';
 import { BuscaSelect, InputDinheiro, InputQuantidade, Secao } from './ui';
 import FormServico from '../features/servicos/FormServico';
 import { PecaRapida } from '../features/estoque/PecaRapida';
@@ -332,14 +333,25 @@ function Linha({
   /** Peça sem preço de tabela: o preço da linha é uma estimativa. */
   estimado?: boolean;
 }) {
+  const celular = useCelular();
   const subtotal = multiplicar(Number(precoUnit || 0), textoParaNumero(quantidade) ?? 0);
   const negociado = Number(precoUnit || 0) !== precoCatalogo;
   const semPreco = podeAlterarPreco && Number(precoUnit || 0) === 0;
-  return (
-    <div className="flex items-center gap-2 sm:gap-3 px-3 py-2 border-b border-linha flex-wrap sm:flex-nowrap">
-      <div className="flex-1 min-w-[10rem]">
-        <div className="font-bold text-sm truncate">{nome}</div>
-        <div className="text-xs text-grafite/50">
+  const remover = (
+    <button
+      type="button"
+      onClick={onRemover}
+      className="text-grafite/30 hover:text-vermelho p-1 max-md:p-2 max-md:-mr-1 shrink-0"
+      title="Tirar"
+      aria-label={`Tirar ${nome}`}
+    >
+      <X size={celular ? 20 : 16} />
+    </button>
+  );
+  const info = (
+    <>
+      <div className={`font-bold ${celular ? 'text-base leading-snug' : 'text-sm truncate'}`}>{nome}</div>
+      <div className="text-xs max-md:text-sm text-grafite/50">
           {estimado ? (
             <span>preço estimado</span>
           ) : precoCatalogo === 0 ? (
@@ -361,8 +373,39 @@ function Linha({
               <AlertTriangle size={11} /> {aviso}
             </span>
           )}
+      </div>
+    </>
+  );
+
+  // Celular: o nome numa linha (com o X), e quantidade, preço e total embaixo.
+  if (celular) {
+    return (
+      <div className="px-3 py-2.5 border-b border-linha space-y-2">
+        <div className="flex items-start gap-2">
+          <div className="flex-1 min-w-0">{info}</div>
+          {remover}
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-[5.5rem] shrink-0">
+            <InputQuantidade value={quantidade} onChange={onQuantidade} inteiro={inteiro} ariaLabel={`Quantidade de ${nome}`} className="!py-2" />
+          </div>
+          {unidade && <span className="text-sm text-grafite/45 -ml-1 shrink-0">{unidade}</span>}
+          {podeAlterarPreco ? (
+            <div className="flex-1 min-w-0" title="Preço combinado (unitário)">
+              <InputDinheiro value={precoUnit} onChange={onPreco} />
+            </div>
+          ) : (
+            <div className="flex-1" />
+          )}
+          <div className="text-right font-extrabold tabular-nums text-base shrink-0 min-w-[5.5rem]">{brl(subtotal)}</div>
         </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2 sm:gap-3 px-3 py-2 border-b border-linha flex-wrap sm:flex-nowrap">
+      <div className="flex-1 min-w-[10rem]">{info}</div>
       <div className="w-20 shrink-0">
         <InputQuantidade value={quantidade} onChange={onQuantidade} inteiro={inteiro} ariaLabel={`Quantidade de ${nome}`} className="!py-1.5" />
         {unidade && <div className="text-[10px] text-center text-grafite/40 mt-0.5">{unidade}</div>}
@@ -373,9 +416,7 @@ function Linha({
         </div>
       )}
       <div className="w-24 text-right font-bold tabular-nums text-sm shrink-0">{brl(subtotal)}</div>
-      <button type="button" onClick={onRemover} className="text-grafite/30 hover:text-vermelho p-1 shrink-0" title="Tirar" aria-label={`Tirar ${nome}`}>
-        <X size={16} />
-      </button>
+      {remover}
     </div>
   );
 }

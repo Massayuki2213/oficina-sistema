@@ -38,20 +38,20 @@ export function ItensDaOS({ os, usuario, executar, ocupado }: { os: OrdemServico
             </div>
           )}
           {os.servicos.map((s) => (
-            <div key={s.id} className="flex items-center gap-2 sm:gap-3 px-3 py-2 border-b border-linha last:border-0 flex-wrap sm:flex-nowrap">
+            <div key={s.id} className="flex items-center gap-2 sm:gap-3 px-3 py-2 max-md:py-2.5 border-b border-linha last:border-0 flex-wrap sm:flex-nowrap">
               <button
                 type="button"
                 disabled={!aponta || ocupado}
                 onClick={() => void executar(() => http.patch<OrdemServicoDTO>(`${base}/servicos/${s.id}`, { concluido: !s.concluido }))}
                 title={s.concluido ? 'Feito — clique para desmarcar' : 'Marcar como feito'}
                 aria-label={s.concluido ? `${s.nome}: feito` : `${s.nome}: marcar como feito`}
-                className={`shrink-0 ${s.concluido ? 'text-verde' : 'text-grafite/30 hover:text-grafite/60'} disabled:cursor-default`}
+                className={`shrink-0 max-md:-m-1.5 max-md:p-1.5 ${s.concluido ? 'text-verde' : 'text-grafite/30 hover:text-grafite/60'} disabled:cursor-default`}
               >
-                {s.concluido ? <CheckSquare size={20} /> : <Square size={20} />}
+                {s.concluido ? <CheckSquare className="w-5 h-5 max-md:w-7 max-md:h-7" /> : <Square className="w-5 h-5 max-md:w-7 max-md:h-7" />}
               </button>
-              <div className="flex-1 min-w-[10rem]">
-                <div className={`font-bold text-sm ${s.concluido ? 'text-grafite/50 line-through decoration-grafite/30' : ''}`}>{s.nome}</div>
-                <div className="text-xs text-grafite/50">
+              <div className="flex-1 min-w-[10rem] max-md:min-w-0 max-md:basis-[calc(100%-5rem)]">
+                <div className={`font-bold text-sm max-md:text-base max-md:leading-snug ${s.concluido ? 'text-grafite/50 line-through decoration-grafite/30' : ''}`}>{s.nome}</div>
+                <div className="text-xs max-md:text-sm text-grafite/50">
                   {s.precoUnit !== s.precoCatalogo && s.precoCatalogo > 0 && !os.garantia ? (
                     <>
                       tabela <s>{brl(s.precoCatalogo)}</s>
@@ -66,6 +66,7 @@ export function ItensDaOS({ os, usuario, executar, ocupado }: { os: OrdemServico
                 inteiro
                 editavel={balcao && !ocupado}
                 onSalvar={(q) => executar((x) => http.patch<OrdemServicoDTO>(`${base}/servicos/${s.id}`, { quantidade: q, ...x }))}
+                className="w-20 max-md:order-last max-md:ml-9"
               />
               {mexeNoPreco && (
                 <DinheiroNoLugar
@@ -73,15 +74,16 @@ export function ItensDaOS({ os, usuario, executar, ocupado }: { os: OrdemServico
                   editavel={!ocupado}
                   titulo="Alterar o preço combinado"
                   onSalvar={(v) => executar((x) => http.patch<OrdemServicoDTO>(`${base}/servicos/${s.id}`, { precoUnit: v, ...x }))}
+                  className="w-28 max-md:order-last"
                 />
               )}
-              <div className="w-24 text-right font-bold tabular-nums text-sm shrink-0">{brl(s.subtotal)}</div>
+              <div className="w-24 text-right font-bold tabular-nums text-sm max-md:text-base shrink-0 max-md:order-last max-md:ml-auto">{brl(s.subtotal)}</div>
               {balcao ? (
                 <button
                   type="button"
                   disabled={ocupado}
                   onClick={() => void executar(() => http.delete<OrdemServicoDTO>(`${base}/servicos/${s.id}`))}
-                  className="text-grafite/30 hover:text-vermelho p-1 shrink-0"
+                  className="text-grafite/30 hover:text-vermelho p-1 max-md:p-2 max-md:-mr-1.5 shrink-0"
                   title="Tirar serviço"
                   aria-label={`Tirar ${s.nome}`}
                 >
@@ -124,10 +126,10 @@ export function ItensDaOS({ os, usuario, executar, ocupado }: { os: OrdemServico
             </div>
           )}
           {os.pecas.map((pc) => (
-            <div key={pc.id} className="flex items-center gap-2 sm:gap-3 px-3 py-2 border-b border-linha last:border-0 flex-wrap sm:flex-nowrap">
-              <div className="flex-1 min-w-[10rem]">
-                <div className="font-bold text-sm">{pc.nome}</div>
-                <div className="text-xs text-grafite/50 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <div key={pc.id} className="flex items-center gap-2 sm:gap-3 px-3 py-2 max-md:py-2.5 border-b border-linha last:border-0 flex-wrap sm:flex-nowrap">
+              <div className="flex-1 min-w-[10rem] max-md:min-w-0 max-md:basis-[calc(100%-3rem)]">
+                <div className="font-bold text-sm max-md:text-base max-md:leading-snug">{pc.nome}</div>
+                <div className="text-xs max-md:text-sm text-grafite/50 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <span>
                     {pc.precoUnit !== pc.precoCatalogo && pc.precoCatalogo > 0 && !pc.precoADefinir ? (
                       <>
@@ -165,6 +167,7 @@ export function ItensDaOS({ os, usuario, executar, ocupado }: { os: OrdemServico
                 unidade={pc.unidade}
                 editavel={mexeNasPecas && !ocupado}
                 onSalvar={(q) => executar((x) => http.patch<OrdemServicoDTO>(`${base}/pecas/${pc.id}`, { quantidade: q, ...x }))}
+                className="w-20 max-md:order-last"
               />
               {mexeNoPreco && (
                 <DinheiroNoLugar
@@ -172,9 +175,10 @@ export function ItensDaOS({ os, usuario, executar, ocupado }: { os: OrdemServico
                   editavel={!ocupado}
                   titulo="Alterar o preço combinado"
                   onSalvar={(v) => executar((x) => http.patch<OrdemServicoDTO>(`${base}/pecas/${pc.id}`, { precoUnit: v, ...x }))}
+                  className="w-28 max-md:order-last"
                 />
               )}
-              <div className="w-24 text-right font-bold tabular-nums text-sm shrink-0">{brl(pc.subtotal)}</div>
+              <div className="w-24 text-right font-bold tabular-nums text-sm max-md:text-base shrink-0 max-md:order-last max-md:ml-auto">{brl(pc.subtotal)}</div>
               {mexeNasPecas ? (
                 <button
                   type="button"
@@ -182,7 +186,7 @@ export function ItensDaOS({ os, usuario, executar, ocupado }: { os: OrdemServico
                   onClick={() =>
                     void executar(() => http.delete<OrdemServicoDTO>(`${base}/pecas/${pc.id}`), { sucesso: `${pc.nome} devolvida ao estoque.` })
                   }
-                  className="text-grafite/30 hover:text-vermelho p-1 shrink-0"
+                  className="text-grafite/30 hover:text-vermelho p-1 max-md:p-2 max-md:-mr-1.5 shrink-0"
                   title="Tirar peça (volta para o estoque)"
                   aria-label={`Tirar ${pc.nome}`}
                 >

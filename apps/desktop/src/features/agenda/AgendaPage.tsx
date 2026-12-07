@@ -6,6 +6,7 @@ import { http } from '../../api/http';
 import { useParametroDeTela } from '../../api/lista';
 import { CORES_STATUS_VISITA, LABEL_STATUS_VISITA, LABEL_TIPO_VISITA, horaBR, paraDataISO } from '../../lib/format';
 import { useSessao } from '../acesso/sessao';
+import { LARGURA_CELULAR } from '../../lib/tela';
 import { Badge, BtnGhost, BtnPrimary, ErroAoCarregar, PageHeader } from '../../components/ui';
 import { FormVisita } from './FormVisita';
 import { QuadroDoDia } from './QuadroDoDia';
@@ -30,7 +31,11 @@ type Modo = 'semana' | 'dia';
 export default function AgendaPage() {
   const { pode } = useSessao();
   // O dia em foco: na semana, a semana dele; no modo dia, ele mesmo.
-  const [modo, setModo] = useState<Modo>('semana');
+  // No celular abre no dia de hoje (quem chega, quem chegou): a semana inteira
+  // numa tela estreita vira uma lista longa de dias vazios.
+  const [modo, setModo] = useState<Modo>(() =>
+    typeof window !== 'undefined' && window.matchMedia?.(`(max-width: ${LARGURA_CELULAR}px)`).matches ? 'dia' : 'semana',
+  );
   const [foco, setFoco] = useState(() => new Date());
   const [aberta, setAberta] = useState<VisitaDTO | 'nova' | null>(null);
   const [diaNovo, setDiaNovo] = useState<string | undefined>();
@@ -87,8 +92,25 @@ export default function AgendaPage() {
 
   return (
     <div>
-      <PageHeader title="Agenda" subtitle={rotulo}>
-        <div className="flex items-center gap-1 bg-white border border-linha rounded-xl p-1" role="tablist" aria-label="Ver por">
+      <PageHeader
+        title="Agenda"
+        subtitle={rotulo}
+        acao={
+          pode('atender') && (
+            <BtnPrimary
+              icone={Plus}
+              onClick={() => {
+                setDiaNovo(modo === 'dia' && paraDataISO(foco) >= hoje ? paraDataISO(foco) : undefined);
+                setAberta('nova');
+              }}
+            >
+              <span className="max-md:hidden">Marcar horário</span>
+              <span className="md:hidden">Marcar</span>
+            </BtnPrimary>
+          )
+        }
+      >
+        <div className="flex items-center gap-1 bg-white border border-linha rounded-xl p-1 max-md:flex-1" role="tablist" aria-label="Ver por">
           {(
             [
               ['semana', 'Semana'],
@@ -101,32 +123,23 @@ export default function AgendaPage() {
               role="tab"
               aria-selected={modo === m}
               onClick={() => setModo(m)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-bold transition ${modo === m ? 'bg-petroleo text-white shadow-sm' : 'text-grafite/60 hover:bg-fundo'}`}
+              className={`px-3 py-1.5 max-md:py-2 max-md:flex-1 max-md:text-[15px] rounded-lg text-sm font-bold transition ${modo === m ? 'bg-petroleo text-white shadow-sm' : 'text-grafite/60 hover:bg-fundo'}`}
             >
               {r}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 max-md:w-full">
           <BtnGhost onClick={() => setFoco((f) => somarDias(f, -passo))} titulo={modo === 'dia' ? 'Dia anterior' : 'Semana anterior'} className="!px-3">
             <ChevronLeft size={16} />
           </BtnGhost>
-          <BtnGhost onClick={() => setFoco(new Date())}>{modo === 'dia' ? 'Hoje' : 'Esta semana'}</BtnGhost>
+          <BtnGhost onClick={() => setFoco(new Date())} className="max-md:flex-1">
+            {modo === 'dia' ? 'Hoje' : 'Esta semana'}
+          </BtnGhost>
           <BtnGhost onClick={() => setFoco((f) => somarDias(f, passo))} titulo={modo === 'dia' ? 'Próximo dia' : 'Próxima semana'} className="!px-3">
             <ChevronRight size={16} />
           </BtnGhost>
         </div>
-        {pode('atender') && (
-          <BtnPrimary
-            icone={Plus}
-            onClick={() => {
-              setDiaNovo(modo === 'dia' && paraDataISO(foco) >= hoje ? paraDataISO(foco) : undefined);
-              setAberta('nova');
-            }}
-          >
-            Marcar horário
-          </BtnPrimary>
-        )}
       </PageHeader>
 
       {consulta.error ? (
@@ -143,7 +156,7 @@ export default function AgendaPage() {
             return (
               <section
                 key={k}
-                className={`bg-white rounded-2xl border shadow-sm flex flex-col min-h-[8rem] ${ehHoje ? 'border-laranja' : 'border-linha'} ${passado ? 'opacity-75' : ''}`}
+                className={`bg-white rounded-2xl border shadow-sm flex flex-col md:min-h-[8rem] ${ehHoje ? 'border-laranja' : 'border-linha'} ${passado ? 'opacity-75' : ''}`}
               >
                 <header className="flex items-center justify-between px-3 py-2 border-b border-linha">
                   <button
@@ -194,7 +207,7 @@ export default function AgendaPage() {
                       )}
                     </button>
                   ))}
-                  {!consulta.isPending && lista.length === 0 && <div className="text-xs text-grafite/30 text-center py-3">livre</div>}
+                  {!consulta.isPending && lista.length === 0 && <div className="text-xs text-grafite/30 text-center py-3 max-md:py-0.5 max-md:text-sm">livre</div>}
                 </div>
               </section>
             );

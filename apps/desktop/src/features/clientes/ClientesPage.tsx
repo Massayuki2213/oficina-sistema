@@ -14,7 +14,9 @@ import {
   Badge,
   BtnPrimary,
   CampoBusca,
+  CartaoItem,
   EstadoTabela,
+  ListaCelular,
   PageHeader,
   Paginacao,
   Painel,
@@ -63,19 +65,25 @@ export default function ClientesPage() {
       perigo: true,
     });
     if (ok) excluir.mutate(c);
+    return ok;
   }
 
   return (
     <div>
-      <PageHeader title="Clientes" subtitle={`${lista.dados?.total ?? 0} cliente(s)`}>
+      <PageHeader
+        title="Clientes"
+        subtitle={`${lista.dados?.total ?? 0} cliente(s)`}
+        acao={
+          <BtnPrimary icone={Plus} onClick={() => setEditando('novo')}>
+            Novo cliente
+          </BtnPrimary>
+        }
+      >
         <CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Nome, CPF, telefone ou placa..." autoFocus />
-        <BtnPrimary icone={Plus} onClick={() => setEditando('novo')}>
-          Novo cliente
-        </BtnPrimary>
       </PageHeader>
 
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Cliente</th>
@@ -114,12 +122,39 @@ export default function ClientesPage() {
             ))}
           </tbody>
         </table>
+        <ListaCelular
+          carregando={lista.consulta.isPending}
+          erro={lista.consulta.error}
+          vazio={itens.length === 0}
+          onTentar={() => void lista.consulta.refetch()}
+          textoVazio={lista.busca ? 'Ninguém encontrado com essa busca.' : 'Nenhum cliente cadastrado ainda.'}
+        >
+          {itens.map((c) => (
+            <CartaoItem
+              key={c.id}
+              onClick={() => setFicha(c.id)}
+              inicio={<span className="w-10 h-10 rounded-full bg-petroleo text-white grid place-items-center text-sm font-bold">{iniciais(c.nome)}</span>}
+              titulo={
+                <>
+                  {c.nome} {c.tipo === 'PJ' && <Badge>PJ</Badge>}
+                </>
+              }
+              sub={formatarTelefone(c.telefone ?? c.whatsapp) || 'sem telefone'}
+              direita={
+                <span className="text-sm text-grafite/55 whitespace-nowrap">
+                  {c.qtdVeiculos} {c.qtdVeiculos === 1 ? 'carro' : 'carros'}
+                </span>
+              }
+            />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
 
       {editando && (
         <FormCliente
           cliente={editando === 'novo' ? null : editando}
+          comCarro
           onFechar={() => setEditando(null)}
           onSalvo={(c) => {
             setEditando(null);
@@ -136,6 +171,13 @@ export default function ClientesPage() {
             setFicha(null);
             if (dados) setEditando(dados);
           }}
+          onExcluir={
+            pode('apagarRegistros')
+              ? async (c) => {
+                  if (await confirmarExclusao(c)) setFicha(null);
+                }
+              : undefined
+          }
         />
       )}
     </div>
