@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Ban, HandCoins, NotebookPen, Plus, Wallet } from 'lucide-react';
+import { AlertTriangle, Ban, ClipboardList, HandCoins, MessageCircle, NotebookPen, Plus, UserRound, Wallet } from 'lucide-react';
 import {
   FORMAS_A_VISTA,
   LABEL_FORMA_PAGAMENTO,
@@ -29,8 +29,11 @@ import {
   BuscaSelect,
   Campo,
   CampoBusca,
+  CartaoItem,
   ErroFormulario,
   EstadoTabela,
+  FolhaAcoes,
+  ListaCelular,
   InputDinheiro,
   InputQuantidade,
   Kpi,
@@ -60,6 +63,7 @@ export default function ContasPage() {
   const avisos = useAvisos();
   const oficina = useOficina();
   const qc = useQueryClient();
+  const navegar = useNavigate();
   const [filtro, setFiltro] = useState<Filtro>('abertas');
   const [cliente, setCliente] = useState<{ id: string; nome: string } | null>(null);
   const resumo = useQuery({ queryKey: ['contas-receber', 'resumo'], queryFn: () => http.get<ResumoDevedoresDTO>('/contas-receber/resumo') });
@@ -70,6 +74,7 @@ export default function ContasPage() {
   const itens = lista.dados?.itens ?? [];
   const [recebendo, setRecebendo] = useState<ParcelaDTO | null>(null);
   const [lancando, setLancando] = useState(false);
+  const [acoesDe, setAcoesDe] = useState<ParcelaDTO | null>(null);
 
   // /contas-receber?cliente=<id> (da ficha do cliente)
   const [clienteParam, limparCliente, params] = useParametroDeTela('cliente');
@@ -100,15 +105,20 @@ export default function ContasPage() {
   const r = resumo.data;
   return (
     <div>
-      <PageHeader title="Contas a receber" subtitle="Fiado e parcelado: quem deve, quanto e desde quando">
+      <PageHeader
+        title="Contas a receber"
+        subtitle="Fiado e parcelado: quem deve, quanto e desde quando"
+        acao={
+          <BtnPrimary icone={NotebookPen} onClick={() => setLancando(true)} titulo="Passar o caderno de fiado para o sistema">
+            Lançar fiado
+          </BtnPrimary>
+        }
+      >
         <CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Nome do cliente..." />
-        <BtnPrimary icone={NotebookPen} onClick={() => setLancando(true)} titulo="Passar o caderno de fiado para o sistema">
-          Lançar fiado
-        </BtnPrimary>
       </PageHeader>
 
       {r && (
-        <div className="grid sm:grid-cols-3 gap-3 mb-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
           <Kpi label="Total a receber" valor={brl(r.totalReceber)} icon={Wallet} cor="bg-azul-bg text-azul" sub={`${r.clientes.length} cliente(s)`} />
           <Kpi
             label="Em atraso"
@@ -117,15 +127,15 @@ export default function ContasPage() {
             cor={r.totalEmAtraso > 0 ? 'bg-vermelho-bg text-vermelho' : 'bg-fundo text-grafite/40'}
             sub={`${r.clientes.filter((c) => c.temAtraso).length} cliente(s) com parcela vencida`}
           />
-          <div className="bg-white rounded-2xl p-4 border border-linha shadow-sm min-w-0">
-            <div className="text-[13px] text-grafite/50 font-semibold mb-2">Quem mais deve</div>
-            <div className="space-y-1">
+          <div className="bg-white rounded-2xl p-4 border border-linha shadow-sm min-w-0 max-sm:col-span-2">
+            <div className="text-[13px] max-md:text-sm text-grafite/50 font-semibold mb-2">Quem mais deve</div>
+            <div className="space-y-1 max-md:space-y-0">
               {r.clientes.slice(0, 3).map((d) => (
                 <button
                   key={d.cliente.id}
                   type="button"
                   onClick={() => setCliente(d.cliente)}
-                  className="w-full flex items-center justify-between gap-2 text-sm hover:underline text-left"
+                  className="w-full flex items-center justify-between gap-2 text-sm max-md:text-base max-md:min-h-[40px] hover:underline text-left"
                 >
                   <span className={`truncate font-semibold ${d.temAtraso ? 'text-vermelho' : ''}`}>{d.cliente.nome}</span>
                   <span className="font-bold tabular-nums">{brl(d.totalDevido)}</span>
@@ -138,14 +148,14 @@ export default function ContasPage() {
       )}
 
       <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <div className="flex items-center gap-1 bg-white border border-linha rounded-xl p-1" role="tablist">
+        <div className="flex items-center gap-1 bg-white border border-linha rounded-xl p-1 max-md:w-full" role="tablist">
           {FILTROS.map((f) => (
             <button
               key={f.id}
               role="tab"
               aria-selected={filtro === f.id}
               onClick={() => setFiltro(f.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-bold transition whitespace-nowrap ${filtro === f.id ? 'bg-petroleo text-white shadow-sm' : 'text-grafite/60 hover:bg-fundo'}`}
+              className={`px-3.5 py-1.5 max-md:px-1 max-md:py-2 max-md:flex-1 max-md:text-[15px] rounded-lg text-sm font-bold transition whitespace-nowrap ${filtro === f.id ? 'bg-petroleo text-white shadow-sm' : 'text-grafite/60 hover:bg-fundo'}`}
             >
               {f.rotulo}
             </button>
@@ -154,7 +164,7 @@ export default function ContasPage() {
         {cliente && (
           <span className="inline-flex items-center gap-2 bg-laranja/10 text-laranja font-bold text-sm rounded-full pl-3 pr-1 py-1">
             Só {cliente.nome}
-            <button type="button" onClick={() => setCliente(null)} className="rounded-full hover:bg-laranja/20 px-2" aria-label="Tirar filtro de cliente">
+            <button type="button" onClick={() => setCliente(null)} className="rounded-full hover:bg-laranja/20 px-2 max-md:px-3 max-md:text-lg" aria-label="Tirar filtro de cliente">
               ×
             </button>
           </span>
@@ -162,7 +172,7 @@ export default function ContasPage() {
       </div>
 
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Cliente</th>
@@ -226,9 +236,66 @@ export default function ContasPage() {
             ))}
           </tbody>
         </table>
+        <ListaCelular
+          carregando={lista.consulta.isPending}
+          erro={lista.consulta.error}
+          vazio={itens.length === 0}
+          textoVazio={filtro === 'atrasadas' ? 'Nenhuma parcela em atraso.' : 'Nenhuma parcela aqui.'}
+          onTentar={() => void lista.consulta.refetch()}
+        >
+          {itens.map((p) => (
+            <CartaoItem
+              key={p.id}
+              onClick={() => setAcoesDe(p)}
+              titulo={p.cliente.nome}
+              sub={`${p.os ? `OS #${p.os.numero}` : (p.descricao ?? 'Fiado')} · parcela ${p.parcela}/${p.totalParcelas}`}
+              extra={
+                <>
+                  <Badge cor={p.emAtraso ? 'bg-vermelho-bg text-vermelho' : CORES_STATUS_PARCELA[p.status]}>{p.emAtraso ? 'Em atraso' : LABEL_STATUS_PARCELA[p.status]}</Badge>
+                  <span className={`text-sm ${p.emAtraso ? 'text-vermelho font-bold' : 'text-grafite/60'}`}>vence {dataBR(p.vencimento)}</span>
+                </>
+              }
+              direita={
+                <>
+                  <div className="text-base font-extrabold tabular-nums">{brl(p.status === 'PENDENTE' ? p.saldo : p.valor)}</div>
+                  {p.status === 'PENDENTE' && p.saldo !== p.valor && <div className="text-xs text-grafite/45">de {brl(p.valor)}</div>}
+                </>
+              }
+            />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
 
+      {acoesDe && (
+        <FolhaAcoes
+          titulo={
+            <>
+              {acoesDe.cliente.nome}
+              <span className="block text-sm font-semibold text-grafite/55">
+                {acoesDe.status === 'PENDENTE' ? `falta ${brl(acoesDe.saldo)}` : LABEL_STATUS_PARCELA[acoesDe.status]} · vence {dataBR(acoesDe.vencimento)}
+              </span>
+            </>
+          }
+          onFechar={() => setAcoesDe(null)}
+          acoes={[
+            { rotulo: 'Receber', icone: HandCoins, destaque: true, detalhe: 'O cliente pagou (tudo ou uma parte)', visivel: acoesDe.status === 'PENDENTE', onClick: () => setRecebendo(acoesDe) },
+            {
+              rotulo: 'Cobrar no WhatsApp',
+              icone: MessageCircle,
+              detalhe: 'Mensagem educada, já com o valor',
+              visivel: acoesDe.status === 'PENDENTE' && !!linkWhatsApp(acoesDe.cliente.whatsapp ?? acoesDe.cliente.telefone, ''),
+              onClick: () => {
+                const link = linkWhatsApp(acoesDe.cliente.whatsapp ?? acoesDe.cliente.telefone, mensagens.cobranca(acoesDe, oficina));
+                if (link) window.open(link, '_blank', 'noreferrer');
+              },
+            },
+            { rotulo: 'Ver a OS', icone: ClipboardList, visivel: !!acoesDe.os, onClick: () => navegar(`/ordens?abrir=${acoesDe.os!.id}`) },
+            { rotulo: `Só as contas de ${acoesDe.cliente.nome.split(' ')[0]}`, icone: UserRound, onClick: () => setCliente(acoesDe.cliente) },
+            { rotulo: 'Cancelar parcela', icone: Ban, perigo: true, visivel: acoesDe.status === 'PENDENTE' && pode('apagarRegistros'), onClick: () => void cancelar(acoesDe) },
+          ]}
+        />
+      )}
       {recebendo && <ReceberParcela parcela={recebendo} onFechar={() => setRecebendo(null)} />}
       {lancando && <LancarFiado onFechar={() => setLancando(false)} />}
     </div>

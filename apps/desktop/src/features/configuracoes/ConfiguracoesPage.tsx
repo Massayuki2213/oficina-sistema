@@ -29,7 +29,7 @@ export default function ConfiguracoesPage() {
   return (
     <div>
       <PageHeader title="Configurações" />
-      <div className="flex items-center gap-1 bg-white border border-linha rounded-xl p-1 mb-5 w-fit max-w-full overflow-x-auto" role="tablist">
+      <div className="flex items-center gap-1 bg-white border border-linha rounded-xl p-1 mb-5 w-fit max-w-full overflow-x-auto max-md:w-full" role="tablist">
         {abas
           .filter((a) => a.visivel)
           .map((a) => (
@@ -38,7 +38,7 @@ export default function ConfiguracoesPage() {
               role="tab"
               aria-selected={aba === a.id}
               onClick={() => setAba(a.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-bold transition whitespace-nowrap ${aba === a.id ? 'bg-petroleo text-white shadow-sm' : 'text-grafite/60 hover:bg-fundo'}`}
+              className={`px-3.5 py-1.5 max-md:px-1.5 max-md:py-2.5 max-md:flex-1 max-md:text-[15px] rounded-lg text-sm font-bold transition whitespace-nowrap ${aba === a.id ? 'bg-petroleo text-white shadow-sm' : 'text-grafite/60 hover:bg-fundo'}`}
             >
               {a.rotulo}
             </button>
@@ -90,7 +90,7 @@ function MinhaConta() {
   }
 
   return (
-    <div className="grid md:grid-cols-2 gap-5 items-start">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
       <section className="bg-white rounded-2xl border border-linha shadow-sm p-5">
         <div className="text-xs font-bold text-grafite/45 uppercase tracking-wide">Você</div>
         <div className="text-lg font-extrabold text-petroleo mt-1">{usuario.nome}</div>
@@ -166,11 +166,11 @@ function Aparelhos() {
 
   return (
     <section className="md:col-span-2 bg-white rounded-2xl border border-linha shadow-sm">
-      <div className="flex items-center gap-3 px-5 py-3.5 border-b border-linha">
+      <div className="flex items-center gap-3 px-5 py-3.5 border-b border-linha max-md:flex-wrap">
         <h2 className="font-extrabold text-petroleo inline-flex items-center gap-2 flex-1">
           <MonitorSmartphone size={17} /> Onde você está conectado
         </h2>
-        <BtnGhost icone={LogOut} onClick={() => void sairDosOutros()} disabled={outras === 0}>
+        <BtnGhost icone={LogOut} onClick={() => void sairDosOutros()} disabled={outras === 0} className="max-md:w-full">
           Sair dos outros aparelhos
         </BtnGhost>
       </div>
@@ -232,9 +232,9 @@ function Backup() {
 
   return (
     <div className="space-y-4">
-      <section className={`rounded-2xl p-5 flex items-start gap-3 ${s.atrasado ? 'bg-amarelo-bg' : 'bg-verde-bg'}`}>
+      <section className={`rounded-2xl p-5 flex items-start gap-3 max-md:flex-wrap ${s.atrasado ? 'bg-amarelo-bg' : 'bg-verde-bg'}`}>
         {s.atrasado ? <AlertTriangle className="text-amarelo shrink-0" /> : <CheckCircle2 className="text-verde shrink-0" />}
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <div className="font-extrabold text-petroleo">
             {s.ultimo ? `Último backup ${relativo(s.ultimo.criadoEm)} (${dataHoraBR(s.ultimo.criadoEm)})` : 'Nenhum backup feito ainda'}
           </div>
@@ -258,7 +258,7 @@ function Backup() {
             )}
           </p>
         </div>
-        <BtnPrimary icone={DatabaseBackup} onClick={() => void gerar()} disabled={gerando}>
+        <BtnPrimary icone={DatabaseBackup} onClick={() => void gerar()} disabled={gerando} className="max-md:w-full">
           {gerando ? 'Fazendo...' : 'Fazer backup agora'}
         </BtnPrimary>
       </section>
@@ -269,8 +269,8 @@ function Backup() {
         <h2 className="px-4 py-3 border-b border-linha font-extrabold text-petroleo text-sm">Cópias guardadas ({s.total})</h2>
         {s.arquivos.length === 0 && <div className="px-4 py-6 text-sm text-grafite/40 text-center">Nenhuma cópia ainda.</div>}
         {s.arquivos.map((a) => (
-          <div key={a.arquivo} className="flex items-center gap-3 px-4 py-2.5 border-b border-fundo last:border-0 text-sm">
-            <span className="font-mono text-xs flex-1 truncate">{a.arquivo}</span>
+          <div key={a.arquivo} className="flex items-center gap-3 max-md:gap-x-2 max-md:flex-wrap px-4 py-2.5 border-b border-fundo last:border-0 text-sm">
+            <span className="font-mono text-xs flex-1 truncate max-md:basis-full">{a.arquivo}</span>
             <span className="text-grafite/50 whitespace-nowrap">{dataHoraBR(a.criadoEm)}</span>
             <span className="text-grafite/50 w-20 text-right tabular-nums">{tamanho(a.bytes)}</span>
             <a href={urlDaApi(`/backup/${encodeURIComponent(a.arquivo)}`)} download className="inline-flex items-center gap-1 font-bold text-laranja hover:underline">

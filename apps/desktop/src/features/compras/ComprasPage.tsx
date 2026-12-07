@@ -9,13 +9,16 @@ import { CORES_STATUS_COMPRA, LABEL_STATUS_COMPRA, dataBR } from '../../lib/form
 import { rangeDe, type PeriodoKey } from '../../lib/periodo';
 import { useSessao } from '../acesso/sessao';
 import {
+  BarraFiltros,
   Badge,
   BtnGhost,
   BtnPrimary,
+  CartaoItem,
   ErroAoCarregar,
   EstadoTabela,
   InfoLinha,
   Kpi,
+  ListaCelular,
   Modal,
   PageHeader,
   Paginacao,
@@ -48,16 +51,22 @@ export default function ComprasPage() {
 
   return (
     <div>
-      <PageHeader title="Compras" subtitle="Notas dos distribuidores: entram no estoque e viram conta a pagar">
-        {pode('alterarPrecoCusto') && (
-          <BtnPrimary icone={Plus} onClick={() => setNova(true)}>
-            Nova compra
-          </BtnPrimary>
-        )}
-      </PageHeader>
+      <PageHeader
+        title="Compras"
+        subtitle="Notas dos distribuidores: entram no estoque e viram conta a pagar"
+        acao={
+          pode('alterarPrecoCusto') && (
+            <BtnPrimary icone={Plus} onClick={() => setNova(true)}>
+              Nova compra
+            </BtnPrimary>
+          )
+        }
+      />
 
-      <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <Periodo value={periodo} onChange={setPeriodo} />
+      <BarraFiltros ativos={(status ? 1 : 0) + (fornecedorId ? 1 : 0)} noCelular={<Periodo value={periodo} onChange={setPeriodo} />}>
+        <div className="max-md:hidden">
+          <Periodo value={periodo} onChange={setPeriodo} />
+        </div>
         <Selecao value={status} onChange={(e) => setStatus(e.target.value as StatusCompra | '')} className="!w-auto !py-2 text-sm" aria-label="Situação">
           <option value="">Todas</option>
           <option value="PENDENTE">A pagar</option>
@@ -71,18 +80,20 @@ export default function ComprasPage() {
             </option>
           ))}
         </Selecao>
-      </div>
+      </BarraFiltros>
 
       {lista.dados && (
-        <div className="grid sm:grid-cols-3 gap-3 mb-5">
-          <Kpi label="Comprado no período" valor={brl(lista.dados.totais.total)} icon={Receipt} cor="bg-azul-bg text-azul" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+          <div className="max-sm:col-span-2">
+            <Kpi label="Comprado no período" valor={brl(lista.dados.totais.total)} icon={Receipt} cor="bg-azul-bg text-azul" />
+          </div>
           <Kpi label="A pagar" valor={brl(lista.dados.totais.aPagar)} icon={Wallet} cor="bg-amarelo-bg text-amarelo" />
           <Kpi label="Pago" valor={brl(lista.dados.totais.pago)} icon={CheckCircle2} cor="bg-verde-bg text-verde" />
         </div>
       )}
 
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Nº</th>
@@ -124,6 +135,31 @@ export default function ComprasPage() {
             ))}
           </tbody>
         </table>
+        <ListaCelular
+          carregando={lista.consulta.isPending}
+          erro={lista.consulta.error}
+          vazio={itens.length === 0}
+          textoVazio="Nenhuma compra neste período."
+          onTentar={() => void lista.consulta.refetch()}
+        >
+          {itens.map((c) => (
+            <CartaoItem
+              key={c.id}
+              onClick={() => setAberta(c.id)}
+              titulo={c.fornecedor.nome}
+              sub={`${dataBR(c.data)} · ${c.qtdItens} item(ns)${c.numeroNota ? ` · NF ${c.numeroNota}` : ''}`}
+              extra={
+                <>
+                  <Badge cor={CORES_STATUS_COMPRA[c.status]}>{LABEL_STATUS_COMPRA[c.status]}</Badge>
+                  {c.status === 'PENDENTE' && c.vencimento && (
+                    <span className={`text-sm ${c.vencida ? 'text-vermelho font-bold' : 'text-grafite/60'}`}>vence {dataBR(c.vencimento)}</span>
+                  )}
+                </>
+              }
+              direita={<span className="text-base font-extrabold tabular-nums">{brl(c.valorTotal)}</span>}
+            />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
 
@@ -218,8 +254,8 @@ function DetalheCompra({ id, onFechar }: { id: string; onFechar: () => void }) {
             </div>
             <div className="border border-linha rounded-xl divide-y divide-linha">
               {c.itens.map((i) => (
-                <div key={i.id} className="flex items-center gap-3 px-3.5 py-2.5 text-sm">
-                  <span className="flex-1 min-w-0">
+                <div key={i.id} className="flex items-center gap-3 max-md:gap-x-2 px-3.5 py-2.5 text-sm max-md:text-[15px] max-md:flex-wrap">
+                  <span className="flex-1 min-w-0 max-md:basis-full">
                     <span className="block truncate font-bold">{i.nome}</span>
                     {i.encomendas.length > 0 && (
                       <span className="block text-xs text-grafite/55">
@@ -227,7 +263,7 @@ function DetalheCompra({ id, onFechar }: { id: string; onFechar: () => void }) {
                       </span>
                     )}
                   </span>
-                  <span className="text-grafite/60 tabular-nums">
+                  <span className="text-grafite/60 tabular-nums max-md:flex-1">
                     {formatarQtd(i.quantidade, i.unidade)} × {brl(i.custoUnit)}
                   </span>
                   <span className="w-24 text-right font-bold tabular-nums">{brl(i.subtotal)}</span>

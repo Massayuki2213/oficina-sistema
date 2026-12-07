@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarPlus, CheckCircle2, Plus, Receipt, Repeat, Wallet } from 'lucide-react';
+import { AlertTriangle, CalendarPlus, CheckCircle2, Pencil, Plus, Receipt, Repeat, Trash2, Wallet } from 'lucide-react';
 import {
   FORMAS_SAIDA,
   LABEL_FORMA_PAGAMENTO,
@@ -18,16 +18,20 @@ import { rangeDe, type PeriodoKey } from '../../lib/periodo';
 import {
   AcaoEditar,
   AcaoExcluir,
+  BarraFiltros,
   Badge,
   BtnGhost,
   BtnIcone,
   BtnPrimary,
   Campo,
   CampoBusca,
+  CartaoItem,
   ErroFormulario,
   EstadoTabela,
+  FolhaAcoes,
   InputDinheiro,
   Kpi,
+  ListaCelular,
   Marcador,
   Modal,
   PageHeader,
@@ -60,6 +64,7 @@ export default function DespesasPage() {
   const itens = lista.dados?.itens ?? [];
   const [editando, setEditando] = useState<DespesaDTO | 'nova' | null>(null);
   const [pagando, setPagando] = useState<DespesaDTO | null>(null);
+  const [acoesDe, setAcoesDe] = useState<DespesaDTO | null>(null);
 
   const atualizar = () => Promise.all(INVALIDAR.map((queryKey) => qc.invalidateQueries({ queryKey })));
 
@@ -87,15 +92,22 @@ export default function DespesasPage() {
 
   return (
     <div>
-      <PageHeader title="Despesas" subtitle="Contas da oficina: aluguel, energia, salários, impostos">
+      <PageHeader
+        title="Despesas"
+        subtitle="Contas da oficina: aluguel, energia, salários, impostos"
+        acao={
+          <BtnPrimary icone={Plus} onClick={() => setEditando('nova')}>
+            Nova despesa
+          </BtnPrimary>
+        }
+      >
         <CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Descrição..." />
-        <BtnPrimary icone={Plus} onClick={() => setEditando('nova')}>
-          Nova despesa
-        </BtnPrimary>
       </PageHeader>
 
-      <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <Periodo value={periodo} onChange={setPeriodo} />
+      <BarraFiltros ativos={(situacao ? 1 : 0) + (categoria ? 1 : 0)} noCelular={<Periodo value={periodo} onChange={setPeriodo} />}>
+        <div className="max-md:hidden">
+          <Periodo value={periodo} onChange={setPeriodo} />
+        </div>
         <Selecao value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao)} className="!w-auto !py-2 text-sm" aria-label="Situação">
           <option value="">Todas</option>
           <option value="PENDENTE">A pagar</option>
@@ -110,18 +122,20 @@ export default function DespesasPage() {
             </option>
           ))}
         </Selecao>
-      </div>
+      </BarraFiltros>
 
       {lista.dados && (
-        <div className="grid sm:grid-cols-3 gap-3 mb-5">
-          <Kpi label="Total no período" valor={brl(lista.dados.totais.total)} icon={Receipt} cor="bg-azul-bg text-azul" />
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+          <div className="max-sm:col-span-2">
+            <Kpi label="Total no período" valor={brl(lista.dados.totais.total)} icon={Receipt} cor="bg-azul-bg text-azul" />
+          </div>
           <Kpi label="Pago" valor={brl(lista.dados.totais.pago)} icon={CheckCircle2} cor="bg-verde-bg text-verde" />
           <Kpi label="A pagar" valor={brl(lista.dados.totais.aPagar)} icon={Wallet} cor="bg-amarelo-bg text-amarelo" />
         </div>
       )}
 
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Vencimento</th>
@@ -182,8 +196,60 @@ export default function DespesasPage() {
             ))}
           </tbody>
         </table>
+        <ListaCelular
+          carregando={lista.consulta.isPending}
+          erro={lista.consulta.error}
+          vazio={itens.length === 0}
+          textoVazio="Nenhuma despesa neste período."
+          onTentar={() => void lista.consulta.refetch()}
+        >
+          {itens.map((d) => (
+            <CartaoItem
+              key={d.id}
+              onClick={!d.pago || d.recorrente ? () => setAcoesDe(d) : undefined}
+              titulo={
+                <span className="inline-flex items-center gap-1.5">
+                  {d.descricao}
+                  {d.recorrente && <Repeat size={14} className="text-grafite/40" aria-label="Conta fixa (todo mês)" />}
+                </span>
+              }
+              sub={[d.categoria, d.fornecedor?.nome].filter(Boolean).join(' · ')}
+              extra={
+                d.pago ? (
+                  <Badge cor="bg-verde-bg text-verde">Paga {d.pagoEm ? dataBR(d.pagoEm) : ''}</Badge>
+                ) : (
+                  <>
+                    <Badge cor={d.vencida ? 'bg-vermelho-bg text-vermelho' : 'bg-amarelo-bg text-amarelo'}>{d.vencida ? 'Vencida' : 'A pagar'}</Badge>
+                    <span className={`text-sm ${d.vencida ? 'text-vermelho font-bold' : 'text-grafite/60'}`}>vence {dataBR(d.data)}</span>
+                  </>
+                )
+              }
+              direita={<span className="text-base font-extrabold tabular-nums">{brl(d.valor)}</span>}
+            />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
+
+      {acoesDe && (
+        <FolhaAcoes
+          titulo={
+            <>
+              {acoesDe.descricao}
+              <span className="block text-sm font-semibold text-grafite/55">
+                {brl(acoesDe.valor)} · vence {dataBR(acoesDe.data)}
+              </span>
+            </>
+          }
+          onFechar={() => setAcoesDe(null)}
+          acoes={[
+            { rotulo: 'Pagar', icone: Wallet, destaque: true, detalhe: 'A saída entra no caixa', visivel: !acoesDe.pago, onClick: () => setPagando(acoesDe) },
+            { rotulo: 'Lançar a do próximo mês', icone: CalendarPlus, visivel: acoesDe.recorrente, onClick: () => void proximoMes(acoesDe) },
+            { rotulo: 'Editar', icone: Pencil, visivel: !acoesDe.pago, onClick: () => setEditando(acoesDe) },
+            { rotulo: 'Excluir', icone: Trash2, perigo: true, visivel: !acoesDe.pago, onClick: () => void excluir(acoesDe) },
+          ]}
+        />
+      )}
 
       {editando && <FormDespesa despesa={editando === 'nova' ? null : editando} categorias={categorias.data ?? []} onFechar={() => setEditando(null)} />}
       {pagando && (

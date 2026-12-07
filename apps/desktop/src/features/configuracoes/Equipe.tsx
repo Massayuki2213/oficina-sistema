@@ -1,12 +1,31 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, LogOut, Plus, UserCheck, UserX } from 'lucide-react';
+import { KeyRound, LogOut, Pencil, Plus, UserCheck, UserX } from 'lucide-react';
 import { DESCRICAO_PERFIL, LABEL_PERFIL, PERFIS, type Perfil, type UsuarioDTO } from '@hermes/shared';
 import { ApiError, http, mensagemDeErro } from '../../api/http';
 import { useAvisos } from '../../lib/avisos';
 import { dataHoraBR } from '../../lib/format';
 import { useSessao } from '../acesso/sessao';
-import { AcaoEditar, Badge, BtnGhost, BtnIcone, BtnPrimary, Campo, ErroFormulario, EstadoTabela, Modal, Painel, Selecao, inputCls, linhaCls, tdCls, thCls } from '../../components/ui';
+import {
+  AcaoEditar,
+  Badge,
+  BtnGhost,
+  BtnIcone,
+  BtnPrimary,
+  Campo,
+  CartaoItem,
+  ErroFormulario,
+  EstadoTabela,
+  FolhaAcoes,
+  ListaCelular,
+  Modal,
+  Painel,
+  Selecao,
+  inputCls,
+  linhaCls,
+  tdCls,
+  thCls,
+} from '../../components/ui';
 
 const COR_PERFIL: Record<Perfil, string> = {
   DONO: 'bg-laranja/10 text-laranja',
@@ -21,6 +40,7 @@ export function Equipe() {
   const consulta = useQuery({ queryKey: ['usuarios'], queryFn: () => http.get<UsuarioDTO[]>('/usuarios') });
   const [editando, setEditando] = useState<UsuarioDTO | 'novo' | null>(null);
   const [senhaDe, setSenhaDe] = useState<UsuarioDTO | null>(null);
+  const [acoesDe, setAcoesDe] = useState<UsuarioDTO | null>(null);
   const lista = consulta.data ?? [];
 
   async function derrubarAparelhos(u: UsuarioDTO) {
@@ -61,14 +81,14 @@ export function Equipe() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 max-md:flex-col max-md:items-stretch">
         <p className="text-sm text-grafite/60 flex-1">Cada pessoa entra com o próprio e-mail e senha — assim o histórico mostra quem fez o quê.</p>
         <BtnPrimary icone={Plus} onClick={() => setEditando('novo')}>
           Nova pessoa
         </BtnPrimary>
       </div>
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Nome</th>
@@ -115,7 +135,51 @@ export function Equipe() {
             ))}
           </tbody>
         </table>
+        <ListaCelular carregando={consulta.isPending} erro={consulta.error} vazio={lista.length === 0} onTentar={() => void consulta.refetch()}>
+          {lista.map((u) => (
+            <CartaoItem
+              key={u.id}
+              onClick={() => setAcoesDe(u)}
+              titulo={
+                <span className={u.ativo ? '' : 'text-grafite/45'}>
+                  {u.nome} {u.id === usuario?.id && <span className="text-sm font-semibold text-grafite/45">(você)</span>}
+                </span>
+              }
+              sub={u.email}
+              extra={
+                <>
+                  <Badge cor={COR_PERFIL[u.perfil]}>{LABEL_PERFIL[u.perfil]}</Badge>
+                  {!u.ativo && <Badge cor="bg-vermelho-bg text-vermelho">Inativo</Badge>}
+                  <span className="text-sm text-grafite/55">{u.ultimoAcesso ? `entrou ${dataHoraBR(u.ultimoAcesso)}` : 'nunca entrou'}</span>
+                </>
+              }
+            />
+          ))}
+        </ListaCelular>
       </Painel>
+      {acoesDe && (
+        <FolhaAcoes
+          titulo={acoesDe.nome}
+          onFechar={() => setAcoesDe(null)}
+          acoes={[
+            { rotulo: 'Editar', icone: Pencil, detalhe: 'Nome, perfil, comissão', onClick: () => setEditando(acoesDe) },
+            { rotulo: 'Definir nova senha', icone: KeyRound, onClick: () => setSenhaDe(acoesDe) },
+            {
+              rotulo: 'Desconectar dos aparelhos',
+              icone: LogOut,
+              visivel: acoesDe.id !== usuario?.id && acoesDe.sessoesAtivas > 0,
+              onClick: () => void derrubarAparelhos(acoesDe),
+            },
+            {
+              rotulo: acoesDe.ativo ? 'Desativar' : 'Reativar',
+              icone: acoesDe.ativo ? UserX : UserCheck,
+              perigo: acoesDe.ativo,
+              visivel: acoesDe.id !== usuario?.id,
+              onClick: () => void alternarAtivo(acoesDe),
+            },
+          ]}
+        />
+      )}
       {editando && <FormUsuario usuario={editando === 'novo' ? null : editando} onFechar={() => setEditando(null)} />}
       {senhaDe && <RedefinirSenha usuario={senhaDe} onFechar={() => setSenhaDe(null)} />}
     </div>

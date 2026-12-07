@@ -7,7 +7,23 @@ import { useAvisos } from '../../lib/avisos';
 import { dataHoraBR } from '../../lib/format';
 import { textoParaNumero } from '../../lib/mascaras';
 import { useSessao } from '../acesso/sessao';
-import { Badge, BtnGhost, BtnPrimary, Campo, ErroFormulario, EstadoTabela, InputDinheiro, InputQuantidade, Modal, Paginacao, inputCls, tdCls, thCls } from '../../components/ui';
+import {
+  Badge,
+  BtnGhost,
+  BtnPrimary,
+  Campo,
+  CartaoItem,
+  ErroFormulario,
+  EstadoTabela,
+  InputDinheiro,
+  InputQuantidade,
+  ListaCelular,
+  Modal,
+  Paginacao,
+  inputCls,
+  tdCls,
+  thCls,
+} from '../../components/ui';
 
 const INVALIDAR = [['pecas'], ['alertas'], ['relatorios']];
 
@@ -168,7 +184,7 @@ export function KardexPeca({ peca, onFechar }: { peca: PecaDTO; onFechar: () => 
         Saldo atual: <strong className="text-petroleo">{formatarQtd(peca.estoqueAtual, peca.unidade)}</strong>
       </div>
       <div className="border border-linha rounded-xl overflow-x-auto">
-        <table className="w-full min-w-[640px]">
+        <table className="w-full min-w-[640px] max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Quando</th>
@@ -216,6 +232,37 @@ export function KardexPeca({ peca, onFechar }: { peca: PecaDTO; onFechar: () => 
             })}
           </tbody>
         </table>
+        <ListaCelular carregando={consulta.isPending} erro={consulta.error} vazio={itens.length === 0} textoVazio="Nenhum movimento ainda.">
+          {itens.map((m) => {
+            const sinal = m.tipo === 'SAIDA' ? -m.quantidade : m.quantidade;
+            return (
+              <CartaoItem
+                key={m.id}
+                titulo={
+                  <Badge cor={m.tipo === 'ENTRADA' ? 'bg-verde-bg text-verde' : m.tipo === 'SAIDA' ? 'bg-azul-bg text-azul' : 'bg-amarelo-bg text-amarelo'}>
+                    {LABEL_TIPO_MOVIMENTO[m.tipo]}
+                  </Badge>
+                }
+                sub={[
+                  dataHoraBR(m.data),
+                  m.os ? `OS #${m.os.numero}` : m.compra ? `Compra #${m.compra.numero}` : m.venda ? `Venda #${m.venda.numero}` : m.usuario,
+                  m.motivo,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                direita={
+                  <>
+                    <div className={`text-base font-extrabold tabular-nums ${sinal < 0 ? 'text-vermelho' : 'text-verde'}`}>
+                      {sinal > 0 ? '+' : ''}
+                      {formatarQtd(sinal)}
+                    </div>
+                    {m.saldoApos != null && <div className="text-xs text-grafite/50">fica {formatarQtd(m.saldoApos)}</div>}
+                  </>
+                }
+              />
+            );
+          })}
+        </ListaCelular>
         <Paginacao pagina={pagina} porPagina={20} total={consulta.data?.total ?? 0} onPagina={setPagina} />
       </div>
     </Modal>

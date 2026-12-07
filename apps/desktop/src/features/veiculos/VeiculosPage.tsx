@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, ShieldCheck, ClipboardList } from 'lucide-react';
+import { Plus, ShieldCheck, ClipboardList, Pencil, Trash2 } from 'lucide-react';
 import { brl, type CarroDTO, type FichaVeiculoDTO } from '@hermes/shared';
 import { http } from '../../api/http';
 import { useAcao } from '../../api/acoes';
@@ -16,8 +16,11 @@ import {
   BtnGhost,
   BtnPrimary,
   CampoBusca,
+  CartaoItem,
   EstadoTabela,
   InfoLinha,
+  ListaCelular,
+  MenuMais,
   Modal,
   PageHeader,
   Paginacao,
@@ -55,17 +58,36 @@ export default function VeiculosPage() {
     sucesso: 'Veículo excluído da lista. As OS antigas continuam no histórico.',
   });
 
+  async function confirmarExclusao(c: CarroDTO) {
+    const ok = await avisos.confirmar({
+      titulo: 'Excluir veículo',
+      mensagem: `${c.marca} ${c.modelo} sai da lista. As OS antigas são preservadas.`,
+      botao: 'Excluir',
+      perigo: true,
+    });
+    if (ok) {
+      excluir.mutate(c);
+      return true;
+    }
+    return false;
+  }
+
   return (
     <div>
-      <PageHeader title="Veículos" subtitle={`${lista.dados?.total ?? 0} veículo(s)`}>
+      <PageHeader
+        title="Veículos"
+        subtitle={`${lista.dados?.total ?? 0} veículo(s)`}
+        acao={
+          <BtnPrimary icone={Plus} onClick={() => setEditando('novo')}>
+            Novo veículo
+          </BtnPrimary>
+        }
+      >
         <CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Placa, modelo ou dono..." autoFocus />
-        <BtnPrimary icone={Plus} onClick={() => setEditando('novo')}>
-          Novo veículo
-        </BtnPrimary>
       </PageHeader>
 
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Placa</th>
@@ -98,24 +120,24 @@ export default function VeiculosPage() {
                 <td className={tdCls}>{c.cliente.nome}</td>
                 <td className={`${tdCls} text-right whitespace-nowrap`} onClick={(e) => e.stopPropagation()}>
                   <AcaoEditar onClick={() => setEditando(c)} />
-                  {pode('apagarRegistros') && (
-                    <AcaoExcluir
-                      onClick={async () => {
-                        const ok = await avisos.confirmar({
-                          titulo: 'Excluir veículo',
-                          mensagem: `${c.marca} ${c.modelo} sai da lista. As OS antigas são preservadas.`,
-                          botao: 'Excluir',
-                          perigo: true,
-                        });
-                        if (ok) excluir.mutate(c);
-                      }}
-                    />
-                  )}
+                  {pode('apagarRegistros') && <AcaoExcluir onClick={() => void confirmarExclusao(c)} />}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        <ListaCelular carregando={lista.consulta.isPending} erro={lista.consulta.error} vazio={itens.length === 0} onTentar={() => void lista.consulta.refetch()}>
+          {itens.map((c) => (
+            <CartaoItem
+              key={c.id}
+              onClick={() => setFicha(c.id)}
+              inicio={<Placa placa={c.placa} />}
+              titulo={`${c.marca} ${c.modelo}`}
+              sub={[c.ano, c.cor, c.kmAtual != null ? `${c.kmAtual.toLocaleString('pt-BR')} km` : null].filter(Boolean).join(' · ') || undefined}
+              extra={<span className="text-sm text-grafite/70">Dono: {c.cliente.nome}</span>}
+            />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
 
@@ -133,12 +155,39 @@ export default function VeiculosPage() {
           }}
         />
       )}
-      {ficha && <FichaVeiculo id={ficha} onFechar={() => setFicha(null)} />}
+      {ficha && (
+        <FichaVeiculo
+          id={ficha}
+          onFechar={() => setFicha(null)}
+          onEditar={(c) => {
+            setFicha(null);
+            setEditando(c);
+          }}
+          onExcluir={
+            pode('apagarRegistros')
+              ? async (c) => {
+                  if (await confirmarExclusao(c)) setFicha(null);
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 }
 
-function FichaVeiculo({ id, onFechar }: { id: string; onFechar: () => void }) {
+function FichaVeiculo({
+  id,
+  onFechar,
+  onEditar,
+  onExcluir,
+}: {
+  id: string;
+  onFechar: () => void;
+  /** No celular a lista não tem os ícones de editar/excluir: ficam aqui. */
+  onEditar: (c: CarroDTO) => void;
+  onExcluir?: (c: CarroDTO) => void;
+}) {
   const navegar = useNavigate();
   const { pode } = useSessao();
   const { data: v } = useQuery({ queryKey: ['carros', id], queryFn: () => http.get<FichaVeiculoDTO>(`/carros/${id}`) });
@@ -151,7 +200,19 @@ function FichaVeiculo({ id, onFechar }: { id: string; onFechar: () => void }) {
       semConfirmarDescarte
       footer={
         <>
-          <BtnGhost onClick={onFechar}>Fechar</BtnGhost>
+          {v && (
+            <MenuMais
+              className="md:hidden mr-auto"
+              titulo={`${v.marca} ${v.modelo}`}
+              itens={[
+                { rotulo: 'Editar veículo', icone: Pencil, onClick: () => onEditar(v) },
+                { rotulo: 'Excluir veículo', icone: Trash2, perigo: true, onClick: () => onExcluir?.(v), visivel: !!onExcluir },
+              ]}
+            />
+          )}
+          <BtnGhost onClick={onFechar} className="max-md:hidden">
+            Fechar
+          </BtnGhost>
           {v && pode('atender') && (
             <BtnPrimary icone={ClipboardList} onClick={() => navegar(`/ordens?nova=1&carro=${v.id}`)}>
               Abrir OS para este carro

@@ -19,7 +19,25 @@ import { buscarTodas, useListaPaginada } from '../../api/lista';
 import { baixarCSV, type ColunaCSV } from '../../lib/csv';
 import { CORES_ORIGEM, dataBR, dataHoraBR, diaLongoBR, hojeISO, horaBR, paraData, paraDataISO } from '../../lib/format';
 import { rangeDe, type PeriodoKey } from '../../lib/periodo';
-import { Badge, BtnGhost, BtnPrimary, ErroAoCarregar, EstadoTabela, Kpi, PageHeader, Paginacao, Painel, Periodo, Selecao, linhaCls, tdCls, thCls } from '../../components/ui';
+import {
+  BarraFiltros,
+  Badge,
+  BtnGhost,
+  BtnPrimary,
+  CartaoItem,
+  ErroAoCarregar,
+  EstadoTabela,
+  Kpi,
+  ListaCelular,
+  PageHeader,
+  Paginacao,
+  Painel,
+  Periodo,
+  Selecao,
+  linhaCls,
+  tdCls,
+  thCls,
+} from '../../components/ui';
 import { NovoLancamento } from './NovoLancamento';
 
 type Aba = 'dia' | 'lancamentos';
@@ -41,12 +59,17 @@ export default function CaixaPage() {
 
   return (
     <div>
-      <PageHeader title="Livro-caixa" subtitle="Todo dinheiro que entra e sai da oficina">
-        <BtnPrimary icone={Plus} onClick={() => setNovo(true)}>
-          Lançamento manual
-        </BtnPrimary>
-      </PageHeader>
-      <div className="flex items-center gap-1 bg-white border border-linha rounded-xl p-1 mb-4 w-fit" role="tablist">
+      <PageHeader
+        title="Livro-caixa"
+        subtitle="Todo dinheiro que entra e sai da oficina"
+        acao={
+          <BtnPrimary icone={Plus} onClick={() => setNovo(true)}>
+            <span className="max-md:hidden">Lançamento manual</span>
+            <span className="md:hidden">Lançar</span>
+          </BtnPrimary>
+        }
+      />
+      <div className="flex items-center gap-1 bg-white border border-linha rounded-xl p-1 mb-4 w-fit max-md:w-full max-md:[&>button]:flex-1" role="tablist">
         {(
           [
             ['dia', 'Fechamento do dia'],
@@ -58,7 +81,7 @@ export default function CaixaPage() {
             role="tab"
             aria-selected={aba === id}
             onClick={() => setAba(id)}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-bold transition ${aba === id ? 'bg-petroleo text-white shadow-sm' : 'text-grafite/60 hover:bg-fundo'}`}
+            className={`px-3.5 py-1.5 max-md:py-2.5 max-md:text-[15px] rounded-lg text-sm font-bold transition ${aba === id ? 'bg-petroleo text-white shadow-sm' : 'text-grafite/60 hover:bg-fundo'}`}
           >
             {rotulo}
           </button>
@@ -86,17 +109,24 @@ function FechamentoDoDia() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 flex-wrap">
-        <BtnGhost onClick={() => setDia((d) => outroDia(d, -1))} titulo="Dia anterior" className="!px-3">
-          <ChevronLeft size={16} />
+        <BtnGhost onClick={() => setDia((d) => outroDia(d, -1))} titulo="Dia anterior" className="!px-3 shrink-0">
+          <ChevronLeft size={18} />
         </BtnGhost>
-        <input type="date" value={dia} max={hoje} onChange={(e) => e.target.value && setDia(e.target.value)} className="border border-linha rounded-xl px-3 py-2 bg-white font-semibold" />
-        <BtnGhost onClick={() => setDia((d) => outroDia(d, 1))} disabled={dia >= hoje} titulo="Próximo dia" className="!px-3">
-          <ChevronRight size={16} />
+        <input
+          type="date"
+          value={dia}
+          max={hoje}
+          aria-label="Dia"
+          onChange={(e) => e.target.value && setDia(e.target.value)}
+          className="border border-linha rounded-xl px-3 py-2 bg-white font-semibold max-md:flex-1 max-md:text-center"
+        />
+        <BtnGhost onClick={() => setDia((d) => outroDia(d, 1))} disabled={dia >= hoje} titulo="Próximo dia" className="!px-3 shrink-0">
+          <ChevronRight size={18} />
         </BtnGhost>
-        <span className="text-sm text-grafite/55 ml-1">{diaLongoBR(dia)}</span>
-        <div className="flex-1" />
+        <span className="text-sm text-grafite/55 ml-1 max-md:w-full max-md:ml-0 max-md:text-center">{diaLongoBR(dia)}</span>
+        <div className="flex-1 max-md:hidden" />
         {r && r.lancamentos.length > 0 && (
-          <BtnGhost icone={Download} onClick={() => baixarCSV(`caixa-${dia}`, COLUNAS_CSV, r.lancamentos)} className="text-sm">
+          <BtnGhost icone={Download} onClick={() => baixarCSV(`caixa-${dia}`, COLUNAS_CSV, r.lancamentos)} className="text-sm max-md:hidden">
             Planilha do dia
           </BtnGhost>
         )}
@@ -121,7 +151,7 @@ function FechamentoDoDia() {
           </div>
 
           <Painel>
-            <table className="w-full">
+            <table className="w-full max-md:hidden">
               <thead>
                 <tr className="border-b border-linha">
                   <th className={thCls}>Hora</th>
@@ -138,6 +168,11 @@ function FechamentoDoDia() {
                 ))}
               </tbody>
             </table>
+            <ListaCelular carregando={false} vazio={r.lancamentos.length === 0} textoVazio="Nenhum movimento neste dia.">
+              {r.lancamentos.map((l) => (
+                <CartaoLancamento key={l.id} l={l} hora />
+              ))}
+            </ListaCelular>
           </Painel>
         </>
       )}
@@ -191,6 +226,38 @@ function LinhaLancamento({ l, hora }: { l: LancamentoDTO; hora?: boolean }) {
   );
 }
 
+function CartaoLancamento({ l, hora }: { l: LancamentoDTO; hora?: boolean }) {
+  return (
+    <CartaoItem
+      titulo={l.descricao}
+      sub={[
+        hora ? horaBR(l.data) : dataBR(l.data),
+        l.formaPagamento ? LABEL_FORMA_PAGAMENTO[l.formaPagamento] : null,
+        // A categoria só quando diz algo a mais que a origem (ex.: "Aluguel").
+        l.categoria && l.categoria.toLowerCase() !== LABEL_ORIGEM_LANCAMENTO[l.origem].toLowerCase() ? l.categoria : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      extra={
+        <>
+          <Badge cor={CORES_ORIGEM[l.origem]}>{LABEL_ORIGEM_LANCAMENTO[l.origem]}</Badge>
+          {l.os && (
+            <Link to={`/ordens?abrir=${l.os.id}`} className="text-sm font-bold text-petroleo underline min-h-[32px] inline-flex items-center">
+              ver a OS
+            </Link>
+          )}
+        </>
+      }
+      direita={
+        <span className={`text-base font-extrabold tabular-nums whitespace-nowrap ${l.tipo === 'ENTRADA' ? 'text-verde' : 'text-vermelho'}`}>
+          {l.tipo === 'ENTRADA' ? '+' : '−'}
+          {brl(l.valor)}
+        </span>
+      }
+    />
+  );
+}
+
 function Lancamentos() {
   const [periodo, setPeriodo] = useState<PeriodoKey>('mes');
   const [tipo, setTipo] = useState<TipoLancamento | ''>('');
@@ -201,8 +268,19 @@ function Lancamentos() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3 flex-wrap">
-        <Periodo value={periodo} onChange={setPeriodo} />
+      <BarraFiltros
+        semMargem
+        ativos={(tipo ? 1 : 0) + (origem ? 1 : 0)}
+        noCelular={<Periodo value={periodo} onChange={setPeriodo} />}
+        extra={
+          <BtnGhost icone={Download} className="text-sm" onClick={() => void buscarTodas<LancamentoDTO>('/caixa', filtros).then((t) => baixarCSV(`caixa-${periodo}`, COLUNAS_CSV, t))}>
+            Exportar planilha
+          </BtnGhost>
+        }
+      >
+        <div className="max-md:hidden">
+          <Periodo value={periodo} onChange={setPeriodo} />
+        </div>
         <Selecao value={tipo} onChange={(e) => setTipo(e.target.value as TipoLancamento | '')} className="!w-auto !py-2 text-sm" aria-label="Tipo">
           <option value="">Entradas e saídas</option>
           <option value="ENTRADA">Só entradas</option>
@@ -216,22 +294,20 @@ function Lancamentos() {
             </option>
           ))}
         </Selecao>
-        <div className="flex-1" />
-        <BtnGhost icone={Download} className="text-sm" onClick={() => void buscarTodas<LancamentoDTO>('/caixa', filtros).then((t) => baixarCSV(`caixa-${periodo}`, COLUNAS_CSV, t))}>
-          Exportar planilha
-        </BtnGhost>
-      </div>
+      </BarraFiltros>
 
       {lista.dados && (
-        <div className="grid sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <Kpi label="Entradas" valor={brl(lista.dados.totais.entradas)} icon={ArrowDownCircle} cor="bg-verde-bg text-verde" />
           <Kpi label="Saídas" valor={brl(lista.dados.totais.saidas)} icon={ArrowUpCircle} cor="bg-vermelho-bg text-vermelho" />
-          <Kpi label="Resultado do período" valor={brl(lista.dados.totais.saldo)} icon={Scale} cor="bg-laranja/10 text-laranja" />
+          <div className="max-sm:col-span-2">
+            <Kpi label="Resultado do período" valor={brl(lista.dados.totais.saldo)} icon={Scale} cor="bg-laranja/10 text-laranja" />
+          </div>
         </div>
       )}
 
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Data</th>
@@ -255,6 +331,17 @@ function Lancamentos() {
             ))}
           </tbody>
         </table>
+        <ListaCelular
+          carregando={lista.consulta.isPending}
+          erro={lista.consulta.error}
+          vazio={itens.length === 0}
+          textoVazio="Nenhum lançamento neste período."
+          onTentar={() => void lista.consulta.refetch()}
+        >
+          {itens.map((l) => (
+            <CartaoLancamento key={l.id} l={l} />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
     </div>

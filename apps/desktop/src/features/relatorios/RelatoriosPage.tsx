@@ -240,14 +240,15 @@ function Evolucao({ consulta }: { consulta: UseQueryResult<MesEvolucaoDTO[]> }) 
         <div className="h-72 grid place-items-center text-sm text-grafite/40">Carregando...</div>
       ) : tabela ? (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px]">
+          {/* No celular: só mês, faturamento e lucro (cabe sem arrastar para o lado). */}
+          <table className="w-full md:min-w-[520px]">
             <thead>
               <tr className="border-b border-linha">
                 <th className={thCls}>Mês</th>
                 <th className={`${thCls} text-right`}>Faturamento</th>
-                <th className={`${thCls} text-right`}>Despesas</th>
+                <th className={`${thCls} text-right max-md:hidden`}>Despesas</th>
                 <th className={`${thCls} text-right`}>Lucro</th>
-                <th className={`${thCls} text-right`}>OS</th>
+                <th className={`${thCls} text-right max-md:hidden`}>OS</th>
               </tr>
             </thead>
             <tbody>
@@ -255,9 +256,9 @@ function Evolucao({ consulta }: { consulta: UseQueryResult<MesEvolucaoDTO[]> }) 
                 <tr key={m.mes} className="border-b border-fundo last:border-0">
                   <td className={tdCls}>{mesCurtoBR(m.mes)}</td>
                   <td className={`${tdCls} text-right tabular-nums`}>{brl(m.faturamento)}</td>
-                  <td className={`${tdCls} text-right tabular-nums`}>{brl(m.despesas)}</td>
+                  <td className={`${tdCls} text-right tabular-nums max-md:hidden`}>{brl(m.despesas)}</td>
                   <td className={`${tdCls} text-right tabular-nums font-bold ${m.lucro < 0 ? 'text-vermelho' : ''}`}>{brl(m.lucro)}</td>
-                  <td className={`${tdCls} text-right tabular-nums`}>{m.numOrdens}</td>
+                  <td className={`${tdCls} text-right tabular-nums max-md:hidden`}>{m.numOrdens}</td>
                 </tr>
               ))}
             </tbody>
@@ -303,14 +304,14 @@ function Produtividade({ dados, periodo }: { dados: ProdutividadeDTO; periodo: P
         <div className="text-sm text-grafite/40 py-4 text-center">Nenhuma OS com mecânico no período.</div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px]">
+          <table className="w-full md:min-w-[560px]">
             <thead>
               <tr className="border-b border-linha">
                 <th className={thCls}>Mecânico</th>
                 <th className={`${thCls} text-right`}>OS</th>
-                <th className={`${thCls} text-right`}>Mão de obra</th>
+                <th className={`${thCls} text-right max-md:hidden`}>Mão de obra</th>
                 <th className={`${thCls} text-right`}>Comissão</th>
-                <th className={`${thCls} text-right`}>Tempo médio</th>
+                <th className={`${thCls} text-right max-md:hidden`}>Tempo médio</th>
               </tr>
             </thead>
             <tbody>
@@ -318,7 +319,7 @@ function Produtividade({ dados, periodo }: { dados: ProdutividadeDTO; periodo: P
                 <tr key={m.id} className="border-b border-fundo last:border-0">
                   <td className={`${tdCls} font-bold`}>{m.nome}</td>
                   <td className={`${tdCls} text-right tabular-nums`}>{m.ordens}</td>
-                  <td className={`${tdCls} text-right tabular-nums`}>{brl(m.receitaServicos)}</td>
+                  <td className={`${tdCls} text-right tabular-nums max-md:hidden`}>{brl(m.receitaServicos)}</td>
                   <td className={`${tdCls} text-right tabular-nums`}>
                     {m.comissaoPct != null ? (
                       <>
@@ -328,7 +329,7 @@ function Produtividade({ dados, periodo }: { dados: ProdutividadeDTO; periodo: P
                       <span className="text-grafite/40">sem comissão</span>
                     )}
                   </td>
-                  <td className={`${tdCls} text-right tabular-nums text-grafite/60`}>
+                  <td className={`${tdCls} text-right tabular-nums text-grafite/60 max-md:hidden`}>
                     {m.tempoMedioHoras != null ? `${m.tempoMedioHoras.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h` : '—'}
                   </td>
                 </tr>
@@ -354,13 +355,13 @@ function Estoque({ dados }: { dados: RelatorioEstoqueDTO }) {
       {dados.parados.length > 0 && (
         <Cartao titulo="Peças paradas (mais de 90 dias sem sair)">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px]">
+            <table className="w-full md:min-w-[480px]">
               <thead>
                 <tr className="border-b border-linha">
                   <th className={thCls}>Peça</th>
                   <th className={`${thCls} text-right`}>Em estoque</th>
                   <th className={`${thCls} text-right`}>Valor parado</th>
-                  <th className={thCls}>Última saída</th>
+                  <th className={`${thCls} max-md:hidden`}>Última saída</th>
                 </tr>
               </thead>
               <tbody>
@@ -369,7 +370,7 @@ function Estoque({ dados }: { dados: RelatorioEstoqueDTO }) {
                     <td className={`${tdCls} font-semibold`}>{p.nome}</td>
                     <td className={`${tdCls} text-right tabular-nums`}>{formatarQtd(p.estoqueAtual, p.unidade)}</td>
                     <td className={`${tdCls} text-right tabular-nums font-bold`}>{brl(p.valorParado)}</td>
-                    <td className={`${tdCls} text-grafite/60`}>{p.ultimaSaida ? dataBR(p.ultimaSaida) : 'nunca saiu'}</td>
+                    <td className={`${tdCls} text-grafite/60 max-md:hidden`}>{p.ultimaSaida ? dataBR(p.ultimaSaida) : 'nunca saiu'}</td>
                   </tr>
                 ))}
               </tbody>

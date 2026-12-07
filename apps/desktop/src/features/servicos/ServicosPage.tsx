@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { brl, type ServicoDTO } from '@hermes/shared';
 import { http } from '../../api/http';
 import { useAcao } from '../../api/acoes';
@@ -13,7 +13,10 @@ import {
   Badge,
   BtnPrimary,
   CampoBusca,
+  CartaoItem,
   EstadoTabela,
+  FolhaAcoes,
+  ListaCelular,
   PageHeader,
   Paginacao,
   Painel,
@@ -28,6 +31,7 @@ export default function ServicosPage() {
   const avisos = useAvisos();
   const lista = useListaPaginada<ServicoDTO>('servicos', '/servicos');
   const [editando, setEditando] = useState<ServicoDTO | null | 'novo'>(null);
+  const [acoesDe, setAcoesDe] = useState<ServicoDTO | null>(null);
   const itens = lista.dados?.itens ?? [];
 
   const excluir = useAcao((s: ServicoDTO) => http.delete(`/servicos/${s.id}`), {
@@ -47,19 +51,24 @@ export default function ServicosPage() {
 
   return (
     <div>
-      <PageHeader title="Serviços" subtitle={`${lista.dados?.total ?? 0} no catálogo de mão de obra`}>
+      <PageHeader
+        title="Serviços"
+        subtitle={`${lista.dados?.total ?? 0} no catálogo de mão de obra`}
+        acao={
+          pode('atender') && (
+            <BtnPrimary icone={Plus} onClick={() => setEditando('novo')}>
+              Novo serviço
+            </BtnPrimary>
+          )
+        }
+      >
         <CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Nome ou categoria..." />
-        {pode('atender') && (
-          <BtnPrimary icone={Plus} onClick={() => setEditando('novo')}>
-            Novo serviço
-          </BtnPrimary>
-        )}
       </PageHeader>
 
       {pode('configurarOficina') && !lista.busca && lista.dados?.total === 0 && <CatalogoInicial />}
 
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Serviço</th>
@@ -97,9 +106,37 @@ export default function ServicosPage() {
             ))}
           </tbody>
         </table>
+        <ListaCelular
+          carregando={lista.consulta.isPending}
+          erro={lista.consulta.error}
+          vazio={itens.length === 0}
+          onTentar={() => void lista.consulta.refetch()}
+          textoVazio={lista.busca ? 'Nenhum serviço com esse nome.' : 'Nenhum serviço cadastrado — cadastre o que a oficina faz.'}
+        >
+          {itens.map((s) => (
+            <CartaoItem
+              key={s.id}
+              // Só editar: o toque já abre o cadastro; com excluir também, pergunta qual.
+              onClick={pode('atender') ? () => (pode('apagarRegistros') ? setAcoesDe(s) : setEditando(s)) : undefined}
+              titulo={s.nome}
+              sub={[s.categoria, s.tempoEstimadoMin ? `${s.tempoEstimadoMin} min` : null].filter(Boolean).join(' · ') || undefined}
+              direita={<span className="text-base font-extrabold tabular-nums">{brl(s.precoMaoDeObra)}</span>}
+            />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
 
+      {acoesDe && (
+        <FolhaAcoes
+          titulo={acoesDe.nome}
+          onFechar={() => setAcoesDe(null)}
+          acoes={[
+            { rotulo: 'Editar serviço', icone: Pencil, detalhe: 'Nome, preço, categoria', onClick: () => setEditando(acoesDe) },
+            { rotulo: 'Tirar do catálogo', icone: Trash2, perigo: true, onClick: () => void confirmarExclusao(acoesDe) },
+          ]}
+        />
+      )}
       {editando && (
         <FormServico
           servico={editando === 'novo' ? null : editando}

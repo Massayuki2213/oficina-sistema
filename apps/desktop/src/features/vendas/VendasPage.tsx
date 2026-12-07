@@ -8,7 +8,25 @@ import { useAvisos } from '../../lib/avisos';
 import { dataHoraBR } from '../../lib/format';
 import { rangeDe, type PeriodoKey } from '../../lib/periodo';
 import { useSessao } from '../acesso/sessao';
-import { Badge, BtnGhost, BtnPrimary, CampoBusca, ErroAoCarregar, EstadoTabela, InfoLinha, Modal, PageHeader, Paginacao, Painel, Periodo, linhaCls, tdCls, thCls } from '../../components/ui';
+import {
+  Badge,
+  BtnGhost,
+  BtnPrimary,
+  CampoBusca,
+  CartaoItem,
+  ErroAoCarregar,
+  EstadoTabela,
+  InfoLinha,
+  ListaCelular,
+  Modal,
+  PageHeader,
+  Paginacao,
+  Painel,
+  Periodo,
+  linhaCls,
+  tdCls,
+  thCls,
+} from '../../components/ui';
 import { JanelaMotivo } from '../../components/JanelaMotivo';
 import { NovaVenda } from './NovaVenda';
 
@@ -30,20 +48,25 @@ export default function VendasPage() {
 
   return (
     <div>
-      <PageHeader title="Venda de balcão" subtitle="Peça vendida direto no balcão, sem OS">
+      <PageHeader
+        title="Venda de balcão"
+        subtitle="Peça vendida direto no balcão, sem OS"
+        acao={
+          pode('receberPagamentos') && (
+            <BtnPrimary icone={Plus} onClick={() => setNova(true)}>
+              Nova venda
+            </BtnPrimary>
+          )
+        }
+      >
         <CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Nº ou cliente..." />
-        {pode('receberPagamentos') && (
-          <BtnPrimary icone={Plus} onClick={() => setNova(true)}>
-            Nova venda
-          </BtnPrimary>
-        )}
       </PageHeader>
       <div className="mb-4">
         <Periodo value={periodo} onChange={setPeriodo} />
       </div>
 
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Nº</th>
@@ -77,6 +100,33 @@ export default function VendasPage() {
             ))}
           </tbody>
         </table>
+        <ListaCelular
+          carregando={lista.consulta.isPending}
+          erro={lista.consulta.error}
+          vazio={itens.length === 0}
+          textoVazio="Nenhuma venda neste período."
+          onTentar={() => void lista.consulta.refetch()}
+        >
+          {itens.map((v) => (
+            <CartaoItem
+              key={v.id}
+              onClick={() => setAberta(v.id)}
+              titulo={
+                <span className={v.cancelada ? 'text-grafite/50' : ''}>
+                  {v.cliente?.nome ?? 'Venda no balcão'} <span className="font-mono text-sm font-bold text-grafite/40">#{v.numero}</span>
+                </span>
+              }
+              sub={`${dataHoraBR(v.data)} · ${v.qtdItens} item(ns)`}
+              extra={v.cancelada ? <Badge cor="bg-vermelho-bg text-vermelho">Cancelada</Badge> : undefined}
+              direita={
+                <>
+                  <div className={`text-base font-extrabold tabular-nums ${v.cancelada ? 'line-through text-grafite/45' : ''}`}>{brl(v.total)}</div>
+                  {!v.cancelada && <div className="text-xs text-grafite/50">{LABEL_FORMA_PAGAMENTO[v.formaPagamento]}</div>}
+                </>
+              }
+            />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
 

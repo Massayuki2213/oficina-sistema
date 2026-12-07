@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDownToLine, ClipboardCheck, History, Plus, ScanBarcode } from 'lucide-react';
+import { ArrowDownToLine, ClipboardCheck, History, Pencil, Plus, ScanBarcode, Trash2 } from 'lucide-react';
 import { brl, formatarQtd, type PecaDTO } from '@hermes/shared';
 import { ApiError, http, mensagemDeErro } from '../../api/http';
 import { useAcao } from '../../api/acoes';
@@ -12,11 +12,16 @@ import { CatalogoInicial } from '../configuracoes/CatalogoInicial';
 import {
   AcaoEditar,
   AcaoExcluir,
+  BarraFiltros,
   BtnGhost,
   BtnIcone,
   BtnPrimary,
   CampoBusca,
+  CartaoItem,
   EstadoTabela,
+  Folha,
+  ItemFolha,
+  ListaCelular,
   Marcador,
   PageHeader,
   Paginacao,
@@ -48,6 +53,8 @@ export default function EstoquePage() {
   const lista = useListaPaginada<PecaDTO>('pecas', '/pecas', filtros);
   const itens = lista.dados?.itens ?? [];
   const [janela, setJanela] = useState<Janela>(null);
+  /** Celular: a peça tocada, com as ações dela numa folha. */
+  const [acoesDe, setAcoesDe] = useState<PecaDTO | null>(null);
   const verCusto = pode('verCusto');
 
   // /estoque?baixo=1 (vindo do alerta do painel).
@@ -63,6 +70,16 @@ export default function EstoquePage() {
     invalidar: [['pecas'], ['alertas']],
     sucesso: 'Peça retirada do catálogo. O histórico continua guardado.',
   });
+
+  async function confirmarExclusao(p: PecaDTO) {
+    const ok = await avisos.confirmar({
+      titulo: `Tirar ${p.nome} do catálogo?`,
+      mensagem: 'Ela some das buscas. As OS, vendas e a movimentação antigas continuam guardadas.',
+      botao: 'Tirar do catálogo',
+      perigo: true,
+    });
+    if (ok) excluir.mutate(p);
+  }
 
   async function exportar() {
     const todas = await buscarTodas<PecaDTO>('/pecas', { ...filtros, busca: lista.busca });
@@ -86,24 +103,43 @@ export default function EstoquePage() {
 
   return (
     <div>
-      <PageHeader title="Estoque" subtitle={`${lista.dados?.total ?? 0} item(ns)${baixo ? ' com estoque baixo' : ''}`}>
-        <CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Nome, código ou prateleira..." autoFocus />
-        {pode('alterarPrecoCusto') && (
-          <BtnPrimary icone={Plus} onClick={() => setJanela({ tipo: 'form', peca: null })}>
-            Nova peça
-          </BtnPrimary>
-        )}
+      <PageHeader
+        title="Estoque"
+        subtitle={`${lista.dados?.total ?? 0} item(ns)${baixo ? ' com estoque baixo' : ''}`}
+        acao={
+          pode('alterarPrecoCusto') && (
+            <BtnPrimary icone={Plus} onClick={() => setJanela({ tipo: 'form', peca: null })}>
+              Nova peça
+            </BtnPrimary>
+          )
+        }
+      >
+        {/* No celular a busca desce para o lado do botão Filtros. */}
+        <div className="max-md:hidden">
+          <CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Nome, código ou prateleira..." autoFocus />
+        </div>
       </PageHeader>
 
-      <div className="flex items-center gap-3 mb-4 flex-wrap">
+      <BarraFiltros
+        ativos={(categoria ? 1 : 0) + (baixo ? 1 : 0)}
+        noCelular={<CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Nome, código, prateleira..." />}
+        extra={
+          <BtnGhost onClick={() => void exportar()} className="text-sm">
+            Exportar planilha
+          </BtnGhost>
+        }
+      >
+        {/* O leitor de código de barras é do balcão (computador): no celular não aparece. */}
         {pode('movimentarEstoque') && (
-          <LeitorEntrada
-            onAchou={(p) => setJanela({ tipo: 'entrada', peca: p })}
-            onNaoAchou={(codigo) => {
-              if (pode('alterarPrecoCusto')) setJanela({ tipo: 'form', peca: null, codigo });
-              else avisos.erro(`Nenhuma peça com o código ${codigo}. Peça ao Dono para cadastrá-la.`);
-            }}
-          />
+          <div className="max-md:hidden">
+            <LeitorEntrada
+              onAchou={(p) => setJanela({ tipo: 'entrada', peca: p })}
+              onNaoAchou={(codigo) => {
+                if (pode('alterarPrecoCusto')) setJanela({ tipo: 'form', peca: null, codigo });
+                else avisos.erro(`Nenhuma peça com o código ${codigo}. Peça ao Dono para cadastrá-la.`);
+              }}
+            />
+          </div>
         )}
         <div className="w-56">
           <Selecao value={categoria} onChange={(e) => setCategoria(e.target.value)} aria-label="Categoria">
@@ -121,16 +157,12 @@ export default function EstoquePage() {
             Só o que precisa repor
           </Marcador>
         </div>
-        <div className="flex-1" />
-        <BtnGhost onClick={() => void exportar()} className="text-sm">
-          Exportar planilha
-        </BtnGhost>
-      </div>
+      </BarraFiltros>
 
       {pode('configurarOficina') && !lista.busca && !baixo && !categoria && lista.dados?.total === 0 && <CatalogoInicial />}
 
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Peça</th>
@@ -188,27 +220,92 @@ export default function EstoquePage() {
                   {pode('ajustarEstoque') && <BtnIcone icone={ClipboardCheck} titulo="Inventário (acertar contagem)" onClick={() => setJanela({ tipo: 'ajuste', peca: p })} />}
                   <BtnIcone icone={History} titulo="Movimentação (kardex)" onClick={() => setJanela({ tipo: 'kardex', peca: p })} />
                   {pode('alterarPrecoCusto') && <AcaoEditar onClick={() => setJanela({ tipo: 'form', peca: p })} />}
-                  {pode('apagarRegistros') && (
-                    <AcaoExcluir
-                      onClick={async () => {
-                        const ok = await avisos.confirmar({
-                          titulo: `Tirar ${p.nome} do catálogo?`,
-                          mensagem: 'Ela some das buscas. As OS, vendas e a movimentação antigas continuam guardadas.',
-                          botao: 'Tirar do catálogo',
-                          perigo: true,
-                        });
-                        if (ok) excluir.mutate(p);
-                      }}
-                    />
-                  )}
+                  {pode('apagarRegistros') && <AcaoExcluir onClick={() => void confirmarExclusao(p)} />}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        <ListaCelular
+          carregando={lista.consulta.isPending}
+          erro={lista.consulta.error}
+          vazio={itens.length === 0}
+          textoVazio={baixo ? 'Nada abaixo do mínimo. Estoque em dia!' : 'Nenhuma peça encontrada.'}
+          onTentar={() => void lista.consulta.refetch()}
+        >
+          {itens.map((p) => (
+            <CartaoItem
+              key={p.id}
+              onClick={() => setAcoesDe(p)}
+              titulo={p.nome}
+              sub={[p.categoria, p.localizacao && `prateleira ${p.localizacao}`].filter(Boolean).join(' · ') || undefined}
+              extra={
+                p.precoADefinir ? (
+                  <span className="text-sm font-bold text-amarelo">preço a definir</span>
+                ) : (
+                  <span className="text-sm font-semibold text-grafite/70 tabular-nums">venda {brl(p.precoVenda)}</span>
+                )
+              }
+              direita={
+                <>
+                  <div className={`text-lg font-extrabold tabular-nums leading-tight ${p.estoqueAtual <= 0 ? 'text-vermelho' : p.estoqueBaixo ? 'text-amarelo' : ''}`}>
+                    {formatarQtd(p.estoqueAtual, p.unidade)}
+                  </div>
+                  <div className="text-xs text-grafite/45">mín. {formatarQtd(p.estoqueMinimo)}</div>
+                </>
+              }
+            />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
 
+      {acoesDe && (
+        <Folha
+          titulo={
+            <>
+              {acoesDe.nome}
+              <span className="block text-sm font-semibold text-grafite/55">
+                {formatarQtd(acoesDe.estoqueAtual, acoesDe.unidade)} em estoque
+                {acoesDe.precoADefinir ? ' · preço a definir' : ` · venda ${brl(acoesDe.precoVenda)}`}
+                {verCusto && acoesDe.precoCusto != null && ` · custo ${brl(acoesDe.precoCusto)}`}
+              </span>
+            </>
+          }
+          onFechar={() => setAcoesDe(null)}
+        >
+          {(() => {
+            const p = acoesDe;
+            const fazer = (j: Janela) => () => {
+              setAcoesDe(null);
+              setJanela(j);
+            };
+            return (
+              <>
+                {pode('movimentarEstoque') && (
+                  <ItemFolha icone={ArrowDownToLine} rotulo="Dar entrada" detalhe="Chegou peça: soma no estoque" destaque onClick={fazer({ tipo: 'entrada', peca: p })} />
+                )}
+                {pode('ajustarEstoque') && (
+                  <ItemFolha icone={ClipboardCheck} rotulo="Acertar a contagem" detalhe="Inventário: o que tem de verdade na prateleira" onClick={fazer({ tipo: 'ajuste', peca: p })} />
+                )}
+                <ItemFolha icone={History} rotulo="Ver movimentação" detalhe="Entradas e saídas desta peça" onClick={fazer({ tipo: 'kardex', peca: p })} />
+                {pode('alterarPrecoCusto') && <ItemFolha icone={Pencil} rotulo="Editar peça" detalhe="Nome, preço, mínimo, prateleira" onClick={fazer({ tipo: 'form', peca: p })} />}
+                {pode('apagarRegistros') && (
+                  <ItemFolha
+                    icone={Trash2}
+                    rotulo="Tirar do catálogo"
+                    perigo
+                    onClick={() => {
+                      setAcoesDe(null);
+                      void confirmarExclusao(p);
+                    }}
+                  />
+                )}
+              </>
+            );
+          })()}
+        </Folha>
+      )}
       {janela?.tipo === 'form' && <FormPeca peca={janela.peca} codigoInicial={janela.codigo} onFechar={() => setJanela(null)} />}
       {janela?.tipo === 'entrada' && <EntradaPeca peca={janela.peca} onFechar={() => setJanela(null)} />}
       {janela?.tipo === 'ajuste' && <AjustePeca peca={janela.peca} onFechar={() => setJanela(null)} />}

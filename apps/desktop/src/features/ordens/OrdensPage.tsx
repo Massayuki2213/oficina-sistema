@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Plus, ShieldCheck, UserCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Plus, ShieldCheck, UserCheck, Wrench } from 'lucide-react';
 import { brl, type OrdemServicoDTO, type OSResumoDTO, type StatusOS } from '@hermes/shared';
 import { http } from '../../api/http';
 import { useAcao } from '../../api/acoes';
@@ -7,7 +7,22 @@ import { useEquipe } from '../../api/catalogo';
 import { useListaPaginada, useParametroDeTela } from '../../api/lista';
 import { CORES_STATUS_OS, LABEL_STATUS_OS, dataBR, dataHoraBR } from '../../lib/format';
 import { useSessao } from '../acesso/sessao';
-import { Badge, BtnPrimary, CampoBusca, EstadoTabela, PageHeader, Paginacao, Painel, Placa, Selecao, linhaCls, tdCls, thCls } from '../../components/ui';
+import {
+  Badge,
+  BtnPrimary,
+  CampoBusca,
+  CartaoItem,
+  EstadoTabela,
+  ListaCelular,
+  PageHeader,
+  Paginacao,
+  Painel,
+  Placa,
+  Selecao,
+  linhaCls,
+  tdCls,
+  thCls,
+} from '../../components/ui';
 import { DetalheOS } from './DetalheOS';
 import { NovaOS } from './NovaOS';
 
@@ -82,26 +97,28 @@ export default function OrdensPage() {
       <PageHeader
         title="Ordens de Serviço"
         subtitle={souMecanico && !pode('verTodasOS') ? 'As suas e as que ainda não têm mecânico' : `${lista.dados?.total ?? 0} OS nesta lista`}
+        acao={
+          pode('atender') && (
+            <BtnPrimary icone={Plus} onClick={() => setNova({})}>
+              Nova OS
+            </BtnPrimary>
+          )
+        }
       >
         <CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Nº, placa, cliente ou modelo..." autoFocus />
-        {pode('atender') && (
-          <BtnPrimary icone={Plus} onClick={() => setNova({})}>
-            Nova OS
-          </BtnPrimary>
-        )}
       </PageHeader>
 
       <div className="flex items-center gap-3 mb-4 flex-wrap">
         {/* No celular as abas quebram em duas linhas: rolando para o lado, a última
             ("Canceladas") ficava cortada sem ninguém saber que havia mais. */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 bg-white border border-linha rounded-xl p-1 sm:overflow-x-auto" role="tablist">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-1 bg-white border border-linha rounded-xl p-1 sm:overflow-x-auto max-md:w-full" role="tablist">
           {ABAS.map((a) => (
             <button
               key={a.id}
               role="tab"
               aria-selected={aba === a.id}
               onClick={() => setAba(a.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-bold transition whitespace-nowrap ${
+              className={`px-3.5 py-1.5 max-md:py-2 max-md:px-3 max-md:text-[15px] max-md:flex-grow rounded-lg text-sm font-bold transition whitespace-nowrap ${
                 aba === a.id ? 'bg-petroleo text-white shadow-sm' : 'text-grafite/60 hover:bg-fundo'
               }`}
             >
@@ -110,7 +127,7 @@ export default function OrdensPage() {
           ))}
         </div>
         {pode('verTodasOS') && (
-          <Selecao value={mecanicoId} onChange={(e) => setMecanicoId(e.target.value)} className="!w-auto !py-2 text-sm" aria-label="Filtrar por mecânico">
+          <Selecao value={mecanicoId} onChange={(e) => setMecanicoId(e.target.value)} className="md:!w-auto md:!py-2 text-sm" aria-label="Filtrar por mecânico">
             <option value="">Todos os mecânicos</option>
             {(equipe.data ?? []).map((m) => (
               <option key={m.id} value={m.id}>
@@ -122,7 +139,7 @@ export default function OrdensPage() {
       </div>
 
       <Painel cabeNoCelular>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Nº</th>
@@ -196,6 +213,67 @@ export default function OrdensPage() {
             ))}
           </tbody>
         </table>
+        <ListaCelular
+          carregando={lista.consulta.isPending}
+          erro={lista.consulta.error}
+          vazio={itens.length === 0}
+          textoVazio={aba === 'oficina' && !lista.busca ? 'Nenhum carro na oficina agora.' : 'Nenhuma OS encontrada.'}
+          onTentar={() => void lista.consulta.refetch()}
+        >
+          {itens.map((o) => (
+            <CartaoItem
+              key={o.id}
+              onClick={() => setAberta(o.id)}
+              titulo={
+                <span className="flex items-center gap-2 flex-wrap">
+                  <Placa placa={o.carro.placa} />
+                  <span>{o.carro.modelo}</span>
+                </span>
+              }
+              sub={
+                <>
+                  {o.cliente.nome} <span className="text-grafite/40 font-mono">· #{o.numero}</span>
+                </>
+              }
+              extra={
+                <>
+                  <Badge cor={CORES_STATUS_OS[o.status]}>{LABEL_STATUS_OS[o.status]}</Badge>
+                  {o.garantia && (
+                    <Badge cor="bg-azul-bg text-azul">
+                      <ShieldCheck size={12} /> Garantia
+                    </Badge>
+                  )}
+                  {o.atrasada && (
+                    <Badge cor="bg-vermelho-bg text-vermelho">
+                      <AlertTriangle size={12} /> atrasada
+                    </Badge>
+                  )}
+                  {o.mecanico ? (
+                    <span className="text-sm text-grafite/65 inline-flex items-center gap-1">
+                      <Wrench size={13} /> {o.mecanico.nome}
+                    </span>
+                  ) : souMecanico && o.status !== 'ENTREGUE' && o.status !== 'CANCELADA' ? (
+                    <span onClick={(e) => e.stopPropagation()}>{mecanicoDa(o)}</span>
+                  ) : (
+                    <span className="text-sm text-grafite/40">sem mecânico</span>
+                  )}
+                </>
+              }
+              direita={
+                mostraValor && (
+                  <>
+                    <div className="text-base font-extrabold tabular-nums">{o.garantia && o.total === 0 ? '—' : brl(o.total)}</div>
+                    {o.formaPagamento ? (
+                      <div className="text-xs font-bold text-verde">{o.pago ? 'pago' : 'a prazo'}</div>
+                    ) : o.status === 'CONCLUIDA' && o.total > 0 ? (
+                      <div className="text-xs font-bold text-amarelo">a receber</div>
+                    ) : null}
+                  </>
+                )
+              }
+            />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
 

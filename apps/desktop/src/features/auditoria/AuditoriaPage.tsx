@@ -6,7 +6,7 @@ import { useEquipe } from '../../api/catalogo';
 import { useListaPaginada } from '../../api/lista';
 import { dataHoraBR } from '../../lib/format';
 import { rangeDe, type PeriodoKey } from '../../lib/periodo';
-import { CampoBusca, EstadoTabela, PageHeader, Paginacao, Painel, Periodo, Selecao, linhaCls, tdCls, thCls } from '../../components/ui';
+import { BarraFiltros, CampoBusca, CartaoItem, EstadoTabela, ListaCelular, PageHeader, Paginacao, Painel, Periodo, Selecao, linhaCls, tdCls, thCls } from '../../components/ui';
 
 /** Quem fez o quê, e quando. Nada que mexe em dinheiro, estoque ou cadastro passa sem registro. */
 export default function AuditoriaPage() {
@@ -28,8 +28,10 @@ export default function AuditoriaPage() {
       <PageHeader title="Histórico" subtitle="Quem fez o quê no sistema, e quando">
         <CampoBusca valor={lista.busca} onBuscar={lista.setBusca} placeholder="Buscar nos detalhes..." />
       </PageHeader>
-      <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <Periodo value={periodo} onChange={setPeriodo} />
+      <BarraFiltros ativos={(entidade ? 1 : 0) + (usuarioId ? 1 : 0)} noCelular={<Periodo value={periodo} onChange={setPeriodo} />}>
+        <div className="max-md:hidden">
+          <Periodo value={periodo} onChange={setPeriodo} />
+        </div>
         <Selecao value={entidade} onChange={(e) => setEntidade(e.target.value)} className="!w-auto !py-2 text-sm" aria-label="O quê">
           <option value="">Tudo</option>
           {(entidades.data ?? []).map((e) => (
@@ -46,10 +48,10 @@ export default function AuditoriaPage() {
             </option>
           ))}
         </Selecao>
-      </div>
+      </BarraFiltros>
 
       <Painel>
-        <table className="w-full">
+        <table className="w-full max-md:hidden">
           <thead>
             <tr className="border-b border-linha">
               <th className={thCls}>Quando</th>
@@ -94,6 +96,30 @@ export default function AuditoriaPage() {
             ))}
           </tbody>
         </table>
+        <ListaCelular
+          carregando={lista.consulta.isPending}
+          erro={lista.consulta.error}
+          vazio={itens.length === 0}
+          textoVazio="Nada registrado neste período."
+          onTentar={() => void lista.consulta.refetch()}
+        >
+          {itens.map((l) => (
+            <CartaoItem
+              key={l.id}
+              titulo={l.descricao}
+              sub={`${dataHoraBR(l.data)} · ${l.usuario ? l.usuario.nome : 'sistema'}`}
+              extra={
+                l.mudancas?.length ? (
+                  <div className="text-sm text-grafite/60 w-full">
+                    <Mudancas lista={l.mudancas} />
+                  </div>
+                ) : l.detalhes ? (
+                  <span className="text-sm text-grafite/55 line-clamp-3 break-words">{l.detalhes}</span>
+                ) : undefined
+              }
+            />
+          ))}
+        </ListaCelular>
         <Paginacao pagina={lista.pagina} porPagina={lista.porPagina} total={lista.dados?.total ?? 0} onPagina={lista.setPagina} />
       </Painel>
     </div>
